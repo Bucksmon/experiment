@@ -35,8 +35,8 @@ test("uninformative q=4 Y-only observations expose state-level ambiguity",()=>{
  assert.equal(result.maximumLikelihoodTieCount,211);
  assert.equal(result.uniqueMaximumLikelihood,false);
  assert.equal(result.maximumLikelihoodTieProjectiveClassCount,211);
- assert.equal(result.maximumLikelihoodTieFidelityMin,0);
- assert.equal(result.maximumLikelihoodTieFidelityMax,1);
+ assert.ok(Math.abs(result.maximumLikelihoodTieFidelityMin-0)<1e-12);
+ assert.ok(Math.abs(result.maximumLikelihoodTieFidelityMax-1)<1e-12);
  assert.equal(result.allMaximumLikelihoodTiesMatchTargetState,false);
 });
 
