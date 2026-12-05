@@ -53,3 +53,13 @@ test("random local Pauli includes multiple basis settings and Z-only has no stat
  assert.equal(z.groups.size,1);
  assert.deepEqual([...z.groups.values()][0], [...collectHpsMeasurementData({...x,angleIndices:new Uint32Array(x.m)},100,"z-only",7).groups.values()][0]);
 });
+
+test("single-qubit X and Y probabilities match analytic HPS phase expectations",()=>{
+ const instance={n:1,m:1,q:8,architecture:new Uint32Array([1]),angleIndices:new Uint32Array([1])};
+ const x=hpsProductBasisProbabilities(instance,"X");
+ const y=hpsProductBasisProbabilities(instance,"Y");
+ const z=hpsProductBasisProbabilities(instance,"Z");
+ close(x[0],0.5); close(x[1],0.5);
+ close(y[0],0); close(y[1],1);
+ close(z[0],0.5); close(z[1],0.5);
+});
