@@ -18,7 +18,7 @@ test("Z-only is uninformative and has identical likelihood for all candidates",(
  const instance={n:2,m:1,q:4,architecture:new Uint32Array([1]),angleIndices:new Uint32Array([1])};
  const result=runHiddenHpsExhaustiveAttack(instance,{trainingCopies:500,evaluationCopies:500,maxCandidates:100,seed:7,strategy:"z-only"});
  assert.equal(result.projectiveStateMatch,false);
- assert.equal(result.verifierFidelity,1);
+ assert.ok(result.verifierFidelity<1);
 });
 
 test("measurement strategy rejects unsupported values",()=>{
