@@ -1,5 +1,5 @@
 // Small-instance hidden-architecture HPS maximum-likelihood baseline.
-// The learner receives only X-basis outcome counts from independent copies.
+// The learner receives only classical product-Pauli outcome counts from independent copies.
 // Enumeration is deliberately exponential and is not an efficient attack.
 import { validateHpsInstance, hpsFidelity, canonicalizeHpsInstance } from "./hps.js";
 import { collectHpsMeasurementData, scoreHpsMeasurementData } from "./hps-measurements.js";
@@ -58,7 +58,7 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     const score=scoreHpsMeasurementData(candidate,training).logLikelihood;
     candidatesTested++;
     if(!best||score>best.trainingLogLikelihood){
-      best={candidate,probabilities,trainingLogLikelihood:score};
+      best={candidate,trainingLogLikelihood:score};
     }
   }
   const fullCount=sumCanonicalCount(n,m,q);
