@@ -8,7 +8,7 @@ const worker = await readFile(new URL("../src/water-security-worker.js", import.
 
 test("water experiment page contains every required application control and output", () => {
   const ids = [
-    "thickness", "incidence", "spread", "absorption", "scattering", "leak", "end",
+    "thickness", "incidence", "spread", "absorption", "scattering", "leak", "end", "photon-packets", "seed",
     "offset", "aperture", "noise", "bits", "run", "compare", "sweep", "export",
     "run-status", "bob-power", "eve-power", "bob-ber", "eve-ber", "interpretation",
     "comparison", "chart", "assumptions"
