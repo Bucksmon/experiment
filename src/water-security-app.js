@@ -281,6 +281,7 @@ function runLocal(request) {
 }
 
 function handleResult(action, config, result) {
+  activeRequest = null;
   setBusy(false);
   if (action === "run") {
     renderRun(result);
