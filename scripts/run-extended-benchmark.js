@@ -49,7 +49,8 @@ const results = [];
 let trialIndex = 0;
 for (const config of configurations) {
   const rows = [];
-  for (let t = 0; t < TRIALS; t++) {
+  const trialsForConfig = config.trials ?? DEFAULT_TRIALS;
+  for (let t = 0; t < trialsForConfig; t++) {
     const random = mulberry32(MASTER_SEED + trialIndex * 7919);
     const secret = labelFromRandom(config.qubits, random);
     const spec = { qubits:config.qubits, baseAngle:0.61, bitAngle:config.bitAngle, phase:config.phase };
