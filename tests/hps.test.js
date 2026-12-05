@@ -57,7 +57,7 @@ test("X-basis sampling is deterministic and conserves shot count", () => {
 });
 
 test("HPS t-design bound enforces q > 2t and computes theorem parameter", () => {
-  const result = hpsDesignBound({ n: 8, m: 100, t: 3, epsilon: 0.01, q: 8 });
+  const result = hpsDesignBound({ n: 8, m: 400, t: 3, epsilon: 0.01, q: 8 });
   assert.equal(result.angleDiscretizationCondition, true);
   assert.equal(result.termCountCondition, true);
   assert.equal(result.sufficientParameters, true);
