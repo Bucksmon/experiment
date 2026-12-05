@@ -8,7 +8,7 @@ const defaults = {
 const thicknesses = [0.2, 0.5, 1, 2, 5, 10, 15, 20];
 const requiredIds = [
   "thickness", "incidence", "spread", "absorption", "scattering", "leak", "end",
-  "offset", "aperture", "noise", "bits", "run", "compare", "sweep", "export",
+  "offset", "aperture", "noise", "bits", "photon-packets", "seed", "run", "compare", "sweep", "export",
   "run-status", "bob-power", "eve-power", "bob-ber", "eve-ber", "interpretation",
   "comparison", "chart", "assumptions"
 ];
@@ -38,8 +38,8 @@ function readConfig() {
     eveApertureMm: Number($("aperture").value),
     noiseStd: Number($("noise").value),
     bits: Number($("bits").value),
-    photonPackets: 5000,
-    seed: 20261205
+    photonPackets: Number($("photon-packets").value),
+    seed: Number($("seed").value)
   };
 }
 
@@ -270,8 +270,8 @@ function exportCsv() {
 function runLocal(request) {
   const { action, config } = request;
   if (action === "run") return simulateWaterSecurity({ ...config, design: "jacket" });
-  if (action === "compare") return runWaterComparison({ ...config, photonPackets: 5000 });
-  if (action === "sweep") return runThicknessSweep({ ...config, photonPackets: 5000 }, thicknesses);
+  if (action === "compare") return runWaterComparison(config);
+  if (action === "sweep") return runThicknessSweep(config, thicknesses);
   if (action === "initial") {
     return {
       current: simulateWaterSecurity({ ...config, design: "jacket", photonPackets: 1800 }),
@@ -380,7 +380,7 @@ function request(action) {
   }
 }
 
-for (const id of Object.keys(defaults)) {
+for (const id of [...Object.keys(defaults), "photon-packets", "seed"]) {
   $(id).addEventListener("input", sync);
   $(id).addEventListener("change", sync);
 }
