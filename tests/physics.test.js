@@ -29,3 +29,14 @@ test("seeded runs are reproducible and bounded", () => {
   assert.ok(a.receivedPower >= 0 && a.receivedPower <= 1.2);
   assert.ok(a.ber >= 0 && a.ber <= .5);
 });
+
+import { runKeyLab } from "../src/keylab.js";
+test("key lab returns bounded, reproducible-model diagnostics and crypto round trips", async () => {
+  const result = await runKeyLab({ samples: 256, eveDistanceCm: 40, noise: .18, seed: 42 });
+  assert.equal(result.samples, 256);
+  assert.ok(result.qber >= 0 && result.qber <= 1);
+  assert.ok(result.estimatedRemainingBits >= 0 && result.estimatedRemainingBits <= 256);
+  assert.equal(result.transcriptAuthenticated, true);
+  assert.equal(result.aesGcmRoundTrip, true);
+  assert.equal(result.derivedKeyFingerprint.length, 24);
+});
