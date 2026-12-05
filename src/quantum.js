@@ -106,6 +106,69 @@ export function scoreCandidate(probabilities, counts) {
   return { logLikelihood: score, shots };
 }
 
+/**
+ * Score a public candidate directly from observed basis outcomes without
+ * constructing its full 2^n probability vector.
+ *
+ * The circuit's nearest-neighbour CNOT chain admits a bond-dimension-2
+ * transfer-matrix contraction. Each observed outcome is evaluated in O(n)
+ * arithmetic operations, so scoring a sparse count histogram is O(n * k),
+ * where k is the number of distinct observed outcomes.
+ */
+export function scoreCandidateStructured(secret, counts, spec = {}) {
+  const qubits = spec.qubits ?? secret.length;
+  if (!Number.isInteger(qubits) || qubits < 1 || qubits > 16) throw new RangeError("qubits must be between 1 and 16");
+  validateSecret(secret, qubits);
+  if (counts.length !== 2 ** qubits) throw new RangeError("counts length must equal 2^qubits");
+
+  const baseAngle = spec.baseAngle ?? 0.61;
+  const bitAngle = spec.bitAngle ?? 0.83;
+  const phase = spec.phase ?? 0.37;
+  let logLikelihood = 0, shots = 0, distinctOutcomes = 0;
+
+  for (let outcome = 0; outcome < counts.length; outcome++) {
+    const count = counts[outcome];
+    if (!count) continue;
+    distinctOutcomes++;
+    let stateRe = [1, 0], stateIm = [0, 0];
+
+    for (let q = 0; q < qubits; q++) {
+      const bit = Number(secret[q]);
+      const theta = baseAngle + bit * bitAngle + (q % 3) * 0.11;
+      const phi = phase * (q + 1);
+      const finalTheta = 0.19 + (q % 2) * 0.13;
+      const c0 = Math.cos(theta / 2), s0 = Math.sin(theta / 2);
+      const cp = Math.cos(phi / 2), sp = Math.sin(phi / 2);
+      const cf = Math.cos(finalTheta / 2), sf = Math.sin(finalTheta / 2);
+      const measuredBit = Math.floor(outcome / (2 ** q)) % 2;
+      const nextRe = [0, 0], nextIm = [0, 0];
+
+      for (let previous = 0; previous < 2; previous++) {
+        for (let current = 0; current < 2; current++) {
+          const inputBit = current ^ previous;
+          const alphaRe = inputBit === 0 ? c0 * cp : s0 * cp;
+          const alphaIm = inputBit === 0 ? -c0 * sp : s0 * sp;
+          const rotation = measuredBit === 0
+            ? (current === 0 ? cf : -sf)
+            : (current === 0 ? sf : cf);
+          const productRe = stateRe[previous] * alphaRe - stateIm[previous] * alphaIm;
+          const productIm = stateRe[previous] * alphaIm + stateIm[previous] * alphaRe;
+          nextRe[current] += productRe * rotation;
+          nextIm[current] += productIm * rotation;
+        }
+      }
+      stateRe = nextRe;
+      stateIm = nextIm;
+    }
+
+    const probability = stateRe[0] ** 2 + stateIm[0] ** 2 + stateRe[1] ** 2 + stateIm[1] ** 2
+      + 2 * (stateRe[0] * stateRe[1] + stateIm[0] * stateIm[1]);
+    logLikelihood += count * Math.log(Math.max(probability, 1e-15));
+    shots += count;
+  }
+  return { logLikelihood, shots, distinctOutcomes };
+}
+
 export function recoverByExhaustiveSearch(counts, spec, maxCandidates = 65536) {
   const qubits = spec.qubits;
   const total = 2 ** qubits;

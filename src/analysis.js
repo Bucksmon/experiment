@@ -1,11 +1,11 @@
-import { mulberry32, prepareState, sampleMeasurements, scoreCandidate } from "./quantum.js";
+import { mulberry32, prepareState, sampleMeasurements, scoreCandidateStructured } from "./quantum.js";
 
 function randomLabel(qubits, random) {
   return Array.from({ length: qubits }, () => random() < 0.5 ? "0" : "1").join("");
 }
 
 function scoreLabel(label, counts, spec) {
-  return scoreCandidate(prepareState(label, spec), counts).logLikelihood;
+  return scoreCandidateStructured(label, counts, spec).logLikelihood;
 }
 
 /**

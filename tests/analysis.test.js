@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mulberry32, prepareState, sampleMeasurements } from "../src/quantum.js";
+import { mulberry32, prepareState, sampleMeasurements, scoreCandidateStructured } from "../src/quantum.js";
 import { analyzeMeasurementFamily, recoverByCoordinateDescent, runAttackTrials } from "../src/analysis.js";
 
 test("family analysis enumerates every label and reports a finite distance", () => {
@@ -40,4 +40,22 @@ test("coordinate descent validates attack parameters", () => {
   const spec = { qubits: 2 };
   const counts = sampleMeasurements(prepareState("01", spec), 100, mulberry32(3));
   assert.throws(() => recoverByCoordinateDescent(counts, spec, { restarts: 0 }), RangeError);
+});
+
+test("structured transfer-matrix scorer matches full state-vector probabilities", () => {
+  for (const qubits of [2, 3, 4, 5, 6]) {
+    const secret = "101101".slice(0, qubits);
+    const spec = { qubits, baseAngle: .61, bitAngle: .83, phase: .37 };
+    const probabilities = prepareState(secret, spec);
+    const counts = new Uint32Array(2 ** qubits);
+    for (let outcome = 0; outcome < counts.length; outcome++) counts[outcome] = outcome % 3 === 0 ? outcome + 1 : 0;
+    const structured = scoreCandidateStructured(secret, counts, spec);
+    let direct = 0, shots = 0;
+    for (let i = 0; i < counts.length; i++) {
+      if (counts[i]) direct += counts[i] * Math.log(Math.max(probabilities[i], 1e-15));
+      shots += counts[i];
+    }
+    assert.ok(Math.abs(structured.logLikelihood - direct) < 1e-8, `qubits=${qubits}`);
+    assert.equal(structured.shots, shots);
+  }
 });
