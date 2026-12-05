@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalIncidenceTransmission, waterLayerTransmission, simulateWaterSecurity, runWaterComparison } from "../src/water-security.js";
+import { normalIncidenceTransmission, waterLayerTransmission, simulateWaterSecurity, runWaterComparison, runThicknessSweep } from "../src/water-security.js";
 
 test("air-water interface transmits about 98 percent at normal incidence", () => {
   const result = normalIncidenceTransmission(1.0003, 1.333);
@@ -124,4 +124,32 @@ test("transport reports separate uncertainty for total transmission and Eve capt
 test("safety iteration cap is reported as truncated, not absorbed", () => {
   const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 1000, seed: 1 });
   assert.equal(result.truncatedFraction, 0);
+});
+
+
+test("Eve received-power uncertainty is propagated from slab Monte Carlo capture", () => {
+  const result = simulateWaterSecurity({
+    design: "jacket", thicknessMm: 2, absorptionM1: 0, scatteringM1: 0,
+    sideLeakageFraction: 0.5, endAccessFraction: 0, eveOffsetM: 0,
+    eveApertureMm: 50, photonPackets: 2000, bits: 1000, seed: 31
+  });
+  assert.ok(result.evePowerStandardError > 0);
+  assert.ok(result.evePowerCi95.lower <= result.evePowerFraction);
+  assert.ok(result.evePowerCi95.upper >= result.evePowerFraction);
+  assert.ok(result.evePowerCi95.lower >= 0);
+});
+
+test("thickness sweep preserves requested x values and is reproducible", () => {
+  const settings = {
+    photonPackets: 1200, bits: 1000, absorptionM1: 0.2,
+    scatteringM1: 2, sideLeakageFraction: 0.1, seed: 55
+  };
+  const thicknesses = [0.2, 0.5, 1, 2, 5, 10, 15, 20];
+  const first = runThicknessSweep(settings, thicknesses);
+  const second = runThicknessSweep(settings, thicknesses);
+  assert.deepEqual(first.map(result => result.thicknessMm), thicknesses);
+  assert.deepEqual(first, second);
+  assert.ok(first.every(result => Number.isFinite(result.evePowerFraction)));
+  assert.ok(first.every(result => result.evePowerCi95.lower <= result.evePowerFraction));
+  assert.ok(first.every(result => result.evePowerCi95.upper >= result.evePowerFraction));
 });
