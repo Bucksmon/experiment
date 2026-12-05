@@ -29,7 +29,7 @@ export function waterLayerTransmission({
   scatteringM1 = WATER_MODEL.defaultScatteringM1,
   scatterCollection = WATER_MODEL.defaultScatterCollection
 }) {
-  if (thicknessMm < 0 || absorptionM1 < 0 || scatteringM1 < 0) {
+  if (![thicknessMm, absorptionM1, scatteringM1].every(Number.isFinite) || thicknessMm < 0 || absorptionM1 < 0 || scatteringM1 < 0) {
     throw new RangeError("Thickness and optical coefficients must be non-negative.");
   }
   if (scatterCollection < 0 || scatterCollection > 1) {
@@ -104,14 +104,16 @@ export function simulateWaterSlab({
   const extinction = absorptionM1 + scatteringM1;
   const scatterProbability = extinction > 0 ? scatteringM1 / extinction : 0;
   const acceptedCosine = Math.cos(maxEveAngleDeg * Math.PI / 180);
-  let escapedOuter = 0, captured = 0, returnedInner = 0, absorbed = 0;
-  let scatteringEvents = 0, totalPathM = 0, entryReflections = 0, incidentAngleTotal = 0;
+  let escapedOuter = 0, captured = 0, returnedInner = 0, entryReflected = 0, absorbed = 0, truncated = 0;
+  let scatteringEvents = 0, totalPathM = 0, incidentAngleTotal = 0;
 
   for (let p = 0; p < photonPackets; p++) {
-    const incident = clamp(incidentAngleDeg + (random() * 2 - 1) * incidentAngleSpreadDeg, 0, 89);
+    const minIncident = Math.max(0, incidentAngleDeg - incidentAngleSpreadDeg);
+    const maxIncident = Math.min(89, incidentAngleDeg + incidentAngleSpreadDeg);
+    const incident = minIncident + random() * (maxIncident - minIncident);
     incidentAngleTotal += incident;
     const entry = fresnelUnpolarized(WATER_MODEL.nAir, WATER_MODEL.nWater, Math.cos(incident * Math.PI / 180));
-    if (random() < entry.reflectance) { returnedInner++; entryReflections++; continue; }
+    if (random() < entry.reflectance) { entryReflected++; continue; }
     let x = 1e-12, mu = entry.cosTransmitted, alive = true, steps = 0;
     while (alive && steps++ < 10000) {
       if (extinction > 0) {
@@ -162,21 +164,25 @@ export function simulateWaterSlab({
         }
       }
     }
-    if (steps >= 10000) absorbed++;
+    if (alive) truncated++;
   }
 
   const outerFraction = escapedOuter / photonPackets;
   const capturedFraction = captured / photonPackets;
-  const standardError = Math.sqrt(capturedFraction * (1 - capturedFraction) / photonPackets);
+  const outerStandardError = Math.sqrt(outerFraction * (1 - outerFraction) / photonPackets);
+  const captureStandardError = Math.sqrt(capturedFraction * (1 - capturedFraction) / photonPackets);
   return {
     photonPackets, outerTransmittedFraction: outerFraction,
     eveCapturedFraction: capturedFraction,
     returnedToCoreFraction: returnedInner / photonPackets,
+    entryReflectedFraction: entryReflected / photonPackets,
     absorbedFraction: absorbed / photonPackets,
-    captureStandardError: standardError,
+    truncatedFraction: truncated / photonPackets,
+    outerTransmissionStandardError: outerStandardError,
+    captureStandardError,
     meanPathM: totalPathM / photonPackets,
     meanScatterEvents: scatteringEvents / photonPackets,
-    entryTransmission: 1 - entryReflections / photonPackets,
+    entryTransmission: 1 - entryReflected / photonPackets,
     meanIncidentAngleDeg: incidentAngleTotal / photonPackets,
     incidentAngleDeg, incidentAngleSpreadDeg,
     anisotropyG
@@ -296,7 +302,7 @@ export function simulateWaterSecurity(input = {}) {
     modelNotes: [
       "Air-core jacket leaves the axial legitimate beam in air; only configured side leakage crosses the water.",
       "End-access leakage bypasses the water jacket.",
-      "Water attenuation is Beer-Lambert plus a small configured scattered-light collection term.",
+      "Water-side leakage is estimated using planar-slab Monte Carlo transport; it is not a cylindrical optical model.",
       "BER is a seeded OOK-like Monte Carlo proxy, not a calibrated receiver or security proof."
     ]
   };
