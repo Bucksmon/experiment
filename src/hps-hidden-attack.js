@@ -75,7 +75,8 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
   }
   const fullCount=sumCanonicalCount(n,m,q);
   const searchComplete=BigInt(candidatesTested)===fullCount;
-  const evaluationLogLikelihood=best?logLikelihood(best.probabilities,evaluation):null;\n  const verifierFidelity=best?hpsFidelity(instance,best.candidate):null;
+  const evaluationLogLikelihood=best?logLikelihood(best.probabilities,evaluation):null;
+  const verifierFidelity=best?hpsFidelity(instance,best.candidate):null;
   const trueCanonical=canonicalizeHpsInstance(instance);
   const candidateCanonical=best?canonicalizeHpsInstance(best.candidate):null;
   const canonicalParameterMatch=best&&trueCanonical.m===candidateCanonical.m&&
