@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateHpsInstance } from "../src/hps.js";
+import { runHiddenHpsExhaustiveAttack } from "../src/hps-hidden-attack.js";
+
+test("hidden-architecture exhaustive baseline recovers a tiny canonical instance",()=>{
+ const instance={n:2,m:1,q:4,architecture:new Uint32Array([1]),angleIndices:new Uint32Array([1])};
+ const result=runHiddenHpsExhaustiveAttack(instance,{trainingCopies:30000,evaluationCopies:2000,maxCandidates:100,seed:42});
+ assert.equal(result.searchComplete,true);
+ assert.equal(result.fullCanonicalHypothesisCount,10);
+ assert.equal(result.canonicalParameterMatch,true);
+ assert.ok(result.verifierFidelity>0.999999);
+});
+
+test("hidden attack exposes incomplete bounded search honestly",()=>{
+ const instance=generateHpsInstance({n:3,m:2,q:4,seed:19});
+ const result=runHiddenHpsExhaustiveAttack(instance,{trainingCopies:50,evaluationCopies:50,maxCandidates:5,seed:8});
+ assert.equal(result.searchComplete,false);
+ assert.equal(result.candidatesTested,5);
+});
+
+test("hidden attack validates sample and candidate budgets",()=>{
+ const instance={n:2,m:1,q:4,architecture:new Uint32Array([1]),angleIndices:new Uint32Array([1])};
+ assert.throws(()=>runHiddenHpsExhaustiveAttack(instance,{trainingCopies:0}),RangeError);
+ assert.throws(()=>runHiddenHpsExhaustiveAttack(instance,{maxCandidates:0}),RangeError);
+});
