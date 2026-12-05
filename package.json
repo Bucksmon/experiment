@@ -11,7 +11,8 @@
     "benchmark": "node scripts/run-extended-benchmark.js",
     "hps": "node scripts/run-hps.js",
     "hps:audit": "node scripts/run-hps-audit.js",
-    "hps:public-attack": "node scripts/run-hps-public-attack.js"
+    "hps:public-attack": "node scripts/run-hps-public-attack.js",
+    "hps:noise": "node scripts/run-hps-noise-study.js"
   },
   "engines": {
     "node": ">=20"
