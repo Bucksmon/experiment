@@ -14,6 +14,7 @@ function config() {
     eveApertureMm:+$("aperture").value,
     noiseStd:+$("noise").value,
     bits:+$("bits").value,
+    photonPackets:5000,
     seed:20261205
   };
 }
@@ -47,13 +48,17 @@ function run() {
   $("bob-ber").textContent=pct(result.bobBer);
   $("eve-ber").textContent=pct(result.eveBer);
   $("interpretation").textContent="Bob decodes with "+pct(result.bobBer)+" bit error; Eve decodes with "+pct(result.eveBer)+". The water layer's calculated ballistic transmission is "+pct(result.water.ballistic)+". The jacket does not attenuate the axial air-core beam in this model; it only affects the assumed side-leakage path. Exposed-end access bypasses it.";
-  renderRows(runWaterComparison(c));
   $("assumptions").textContent="Analytical Beer–Lambert ballistic transmission: "+result.water.ballistic.toFixed(6)+". Monte Carlo outer-boundary transmission: "+(result.transport.outerTransmittedFraction*100).toFixed(3)+"% ± "+(1.96*result.transport.captureStandardError*100).toFixed(3)+"% (95% approximate interval for Eve capture). Eve angularly accepted fraction: "+(result.transport.eveCapturedFraction*100).toFixed(3)+"%. Returned toward air core: "+(result.transport.returnedToCoreFraction*100).toFixed(3)+"%. Absorbed: "+(result.transport.absorbedFraction*100).toFixed(3)+"%. Mean scattering events per launched packet: "+result.transport.meanScatterEvents.toFixed(2)+". This slab is a planar approximation, not a cylindrical wave solver."
   return result;
 }
+function compare() {
+  const results=runWaterComparison({...config(),photonPackets:2500});
+  renderRows(results);
+  $("interpretation").textContent="Geometry comparison completed with 2,500 photon packets per design. Compare Bob and Eve estimates; these are model outputs, not measurements.";
+}
 function sweep() {
   const c=config();
-  const results=runThicknessSweep(c,[0.2,0.5,1,2,5,10,15,20]);
+  const results=runThicknessSweep({...c,photonPackets:2500},[0.2,0.5,1,2,5,10,15,20]);
   drawChart(results);
   $("comparison").innerHTML=results.map(r=>"<tr><td>"+r.thicknessMm.toFixed(1)+" mm jacket</td><td>"+pct(r.bobPowerFraction)+"</td><td>"+pct(r.evePowerFraction)+"</td><td>"+pct(r.bobBer)+"</td><td>"+pct(r.eveBer)+"</td></tr>").join("");
   $("interpretation").textContent="Thickness sweep completed. Compare Eve's power across the rows. With clear-water coefficients and millimetre-scale thickness, Beer–Lambert attenuation is expected to be very small. A larger effect under highly turbid settings must be weighed against scattering and practical reliability.";
@@ -61,5 +66,9 @@ function sweep() {
 for(const id of Object.keys(defaults)) $(id).addEventListener("input",()=>{sync();});
 $("run").addEventListener("click",()=>{const result=run();drawChart(runThicknessSweep(config()));});
 $("sweep").addEventListener("click",sweep);
+$("compare").addEventListener("click",compare);
 for(const [id,value] of Object.entries(defaults)) $(id).value=value;
-sync();run();drawChart(runThicknessSweep(config()));
+sync();
+const initialResult=run();
+renderRows([initialResult]);
+drawChart([initialResult]);

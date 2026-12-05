@@ -35,7 +35,7 @@
 <label class="field">Eve aperture <output id="aperture-out">10 mm</output><input id="aperture" type="range" min="1" max="50" value="10" step="1"></label>
 <label class="field">Receiver noise (amplitude) <output id="noise-out">0.06</output><input id="noise" type="range" min="0.01" max="0.3" value="0.06" step="0.01"></label>
 <label class="field">Bits per trial <select id="bits"><option value="2000">2,000</option><option value="12000" selected>12,000</option><option value="50000">50,000</option></select></label>
-<div class="control-actions"><button id="run" class="primary-btn">Run experiment</button><button id="sweep" class="secondary-btn">Thickness sweep</button></div>
+<div class="control-actions"><button id="run" class="primary-btn">Run experiment</button><button id="compare" class="secondary-btn">Compare designs</button><button id="sweep" class="secondary-btn">Thickness sweep</button></div>
 <p class="micro-note">Defaults are illustrative model inputs. The optical coefficients must be replaced with measured values for a specified water sample and wavelength.</p>
 </aside>
 <div class="main-column">
@@ -53,7 +53,7 @@
 <p class="assumption" id="assumptions">Model assumptions will appear here.</p>
 </section>
 <section class="panel research-results"><span class="eyebrow">HOW TO INTERPRET THIS</span><h2>What this model can and cannot establish</h2>
-<div class="analysis-grid"><div class="analysis-block"><span class="subhead">MODELLED</span><p class="micro-note">Beer–Lambert ballistic attenuation through water; a configurable fraction of scattered photons collected by Eve; normal-incidence Fresnel losses; lateral collection geometry; exposed-end bypass; seeded OOK bit-decoding trial.</p></div><div class="analysis-block"><span class="subhead">NOT MODELLED YET</span><p class="micro-note">Cylindrical full-wave fields, evanescent coupling, roughness, bubbles, wavelength-dependent measured water coefficients, realistic detector electronics, coherent attacks, bends, joints, seals or attacker access to the transmitter/receiver.</p></div></div>
+<div class="analysis-grid"><div class="analysis-block"><span class="subhead">MODELLED</span><p class="micro-note">Monte Carlo photon paths through a planar water slab; absorption; directional scattering; Fresnel reflection/refraction; Eve angular acceptance; lateral leakage and exposed-end bypass; seeded OOK bit-decoding proxy.</p></div><div class="analysis-block"><span class="subhead">NOT MODELLED YET</span><p class="micro-note">Cylindrical full-wave fields, evanescent coupling, roughness, bubbles, wavelength-dependent measured water coefficients, realistic detector electronics, coherent attacks, bends, joints, seals or attacker access to the transmitter/receiver.</p></div></div>
 <div class="disclaimer"><strong>Scientific boundary:</strong> a low Eve power estimate is not proof of confidentiality. The model assumes the side-leakage fraction and end-bypass fraction; they must be measured or justified experimentally. Water is not assumed to be a security barrier.</div>
 </section>
 </div>

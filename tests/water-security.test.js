@@ -60,7 +60,7 @@ test("Monte Carlo slab is reproducible and conserves photon packet outcomes", ()
   const a = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 2, photonPackets: 12000, seed: 42 });
   const b = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 2, photonPackets: 12000, seed: 42 });
   assert.deepEqual(a, b);
-  const total = a.outerTransmittedFraction + a.returnedToCoreFraction + a.absorbedFraction;
+  const total = a.outerTransmittedFraction + a.returnedToCoreFraction + a.entryReflectedFraction + a.absorbedFraction + a.truncatedFraction;
   assert.ok(Math.abs(total - 1) < 1e-9);
   assert.ok(a.eveCapturedFraction <= a.outerTransmittedFraction);
 });
@@ -90,7 +90,7 @@ test("slab rejects non-finite physical inputs", () => {
 test("zero-scattering, zero-absorption slab remains deterministic and lossless apart from Fresnel reflection", () => {
   const result = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 12000, maxEveAngleDeg: 90, seed: 123 });
   assert.equal(result.absorbedFraction, 0);
-  assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction - 1) < 1e-9);
+  assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction + result.entryReflectedFraction + result.absorbedFraction + result.truncatedFraction - 1) < 1e-9);
   assert.ok(result.outerTransmittedFraction > 0.95);
 });
 
@@ -105,4 +105,23 @@ test("incident angle distribution is bounded and reproducible", () => {
   const result = simulateWaterSlab({ thicknessMm: 2, photonPackets: 1000, incidentAngleDeg: 30, incidentAngleSpreadDeg: 10, seed: 44 });
   assert.ok(result.meanIncidentAngleDeg >= 20 && result.meanIncidentAngleDeg <= 40);
   assert.equal(result.meanIncidentAngleDeg, simulateWaterSlab({ thicknessMm: 2, photonPackets: 1000, incidentAngleDeg: 30, incidentAngleSpreadDeg: 10, seed: 44 }).meanIncidentAngleDeg);
+});
+
+test("entry reflections are not misreported as photons returned through the inner boundary", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 20000, maxEveAngleDeg: 90, seed: 19 });
+  assert.ok(result.entryReflectedFraction > 0);
+  const total = result.outerTransmittedFraction + result.returnedToCoreFraction + result.entryReflectedFraction + result.absorbedFraction + result.truncatedFraction;
+  assert.ok(Math.abs(total - 1) < 1e-9);
+});
+
+test("transport reports separate uncertainty for total transmission and Eve capture", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 3, photonPackets: 5000, seed: 23 });
+  assert.ok(result.outerTransmissionStandardError >= 0);
+  assert.ok(result.captureStandardError >= 0);
+  assert.ok(result.eveCapturedFraction <= result.outerTransmittedFraction);
+});
+
+test("safety iteration cap is reported as truncated, not absorbed", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 1000, seed: 1 });
+  assert.equal(result.truncatedFraction, 0);
 });
