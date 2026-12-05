@@ -121,3 +121,25 @@ $("run-btn").addEventListener("click",start);$("step-btn").addEventListener("cli
 const exportBtn=document.createElement("button");exportBtn.className="secondary-btn small-btn";exportBtn.textContent="Export CSV";exportBtn.addEventListener("click",exportCsv);$("benchmark-btn").after(exportBtn);
 window.addEventListener("resize",()=>{drawScene();drawHistory();});
 syncControls();sample();drawScene();log("Physics checks: critical angle "+validatePhysics().criticalAngle.toFixed(2)+"°, normal air-water reflectance "+(validatePhysics().normalReflectance*100).toFixed(2)+"%.","good");
+
+import { runKeyLab } from "./keylab.js";
+const keyButton=document.getElementById("key-run");
+keyButton.addEventListener("click",async()=>{
+  keyButton.disabled=true;keyButton.textContent="Running protocol…";
+  try{
+    const result=await runKeyLab({samples:Number(document.getElementById("key-samples").value),eveDistanceCm:Number(document.getElementById("key-eve-distance").value),noise:Number(document.getElementById("key-noise").value)});
+    const pct=(v)=>(v*100).toFixed(1)+"%";
+    document.getElementById("key-ab").textContent=result.aliceBobCorrelation.toFixed(3);
+    document.getElementById("key-eve").textContent=result.eveCorrelation.toFixed(3);
+    document.getElementById("key-qber").textContent=pct(result.qber);
+    document.getElementById("key-bits").textContent=result.estimatedRemainingBits.toLocaleString();
+    document.getElementById("key-hmac").textContent=result.transcriptAuthenticated?"VERIFIED":"FAILED";
+    document.getElementById("key-aes").textContent=result.aesGcmRoundTrip?"PASS":"FAILED";
+    document.getElementById("key-eve-bits").textContent=pct(result.eveBitAgreement);
+    document.getElementById("key-leak").textContent=result.reconciliationLeak+" bits (modelled)";
+    document.getElementById("key-fingerprint").textContent=result.derivedKeyFingerprint;
+    document.getElementById("key-warning").textContent=result.warning;
+    log("Key-generation experiment completed: QBER "+pct(result.qber)+", estimated remaining bits "+result.estimatedRemainingBits+".","good");
+  }catch(error){document.getElementById("key-warning").textContent="Experiment failed: "+error.message;log("Key-generation experiment failed: "+error.message,"alert");}
+  finally{keyButton.disabled=false;keyButton.textContent="Run key-generation experiment";}
+});
