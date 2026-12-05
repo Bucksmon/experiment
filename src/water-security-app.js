@@ -274,8 +274,8 @@ function runLocal(request) {
   if (action === "sweep") return runThicknessSweep(config, thicknesses);
   if (action === "initial") {
     return {
-      current: simulateWaterSecurity({ ...config, design: "jacket", photonPackets: 1800 }),
-      sweep: runThicknessSweep({ ...config, photonPackets: 1200 }, thicknesses)
+      current: simulateWaterSecurity({ ...config, design: "jacket", photonPackets: Math.min(1800, config.photonPackets) }),
+      sweep: runThicknessSweep({ ...config, photonPackets: Math.min(1200, config.photonPackets) }, thicknesses)
     };
   }
   throw new Error("Unknown action: " + action);
