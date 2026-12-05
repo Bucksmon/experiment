@@ -31,9 +31,9 @@ function renderRows(results) {
 function drawChart(results) {
   const canvas=$("chart"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
   ctx.clearRect(0,0,w,h);ctx.strokeStyle="#26374d";ctx.fillStyle="#91a4bc";ctx.font="12px monospace";
-  for(let i=0;i<5;i++){const y=15+i*(h-35)/4;ctx.beginPath();ctx.moveTo(50,y);ctx.lineTo(w-15,y);ctx.stroke();ctx.fillText((100-i*25)+"%",8,y+4);}
   if(!results.length)return;
-  const max=Math.max(...results.map(r=>r.evePowerFraction),0.01);
+  const max=Math.max(...results.map(r=>r.evePowerFraction),0.0001);
+  for(let i=0;i<5;i++){const y=15+i*(h-35)/4;ctx.beginPath();ctx.moveTo(50,y);ctx.lineTo(w-15,y);ctx.stroke();ctx.fillText((max*(1-i/4)*100).toFixed(3)+"%",4,y+4);}
   ctx.strokeStyle="#68e4ed";ctx.lineWidth=2;ctx.beginPath();
   results.forEach((r,i)=>{const x=55+i*(w-90)/Math.max(1,results.length-1),y=h-20-(r.evePowerFraction/max)*(h-45);i?ctx.lineTo(x,y):ctx.moveTo(x,y);ctx.fillStyle="#68e4ed";ctx.fillRect(x-3,y-3,6,6);});
   ctx.stroke();ctx.fillStyle="#91a4bc";ctx.fillText("Jacket thickness increases →",w-230,h-5);
