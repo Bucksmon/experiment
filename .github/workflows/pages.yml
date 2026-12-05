@@ -28,6 +28,8 @@ jobs:
           test -f src/quantum.js
           grep -q 'src/app.js' index.html
       - run: npm test
+      - name: Run HPS reference simulator smoke test
+        run: npm run hps -- 5 12 16 1000 2
       - name: Run deterministic experiment smoke test
         run: npm run experiment -- 5 2000
       - name: Run small inversion audit
