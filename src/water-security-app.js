@@ -42,16 +42,16 @@ function drawChart(results) {
   ctx.stroke();ctx.fillStyle="#91a4bc";ctx.fillText("Jacket thickness increases →",w-230,h-5);
 }
 function renderMetrics(result) {
-}
-function run() {
-  const c=config(), result=simulateWaterSecurity({...c,design:"jacket"});
-  renderMetrics(result);
   $("bob-power").textContent=pct(result.bobPowerFraction);
   $("eve-power").textContent=pct(result.evePowerFraction);
   $("bob-ber").textContent=pct(result.bobBer);
   $("eve-ber").textContent=pct(result.eveBer);
+}
+function run() {
+  const c=config(), result=simulateWaterSecurity({...c,design:"jacket"});
+  renderMetrics(result);
   $("interpretation").textContent="Bob decodes with "+pct(result.bobBer)+" bit error; Eve decodes with "+pct(result.eveBer)+". The water layer's calculated ballistic transmission is "+pct(result.water.ballistic)+". The jacket does not attenuate the axial air-core beam in this model; it only affects the assumed side-leakage path. Exposed-end access bypasses it.";
-  $("assumptions").textContent="Analytical Beer–Lambert ballistic transmission: "+result.water.ballistic.toFixed(6)+". Monte Carlo outer-boundary transmission: "+(result.transport.outerTransmittedFraction*100).toFixed(3)+"% ± "+(1.96*result.transport.captureStandardError*100).toFixed(3)+"% (95% approximate interval for Eve capture). Eve angularly accepted fraction: "+(result.transport.eveCapturedFraction*100).toFixed(3)+"%. Returned toward air core: "+(result.transport.returnedToCoreFraction*100).toFixed(3)+"%. Absorbed: "+(result.transport.absorbedFraction*100).toFixed(3)+"%. Mean scattering events per launched packet: "+result.transport.meanScatterEvents.toFixed(2)+". This slab is a planar approximation, not a cylindrical wave solver."
+  $("assumptions").textContent="Analytical Beer–Lambert ballistic transmission: "+result.water.ballistic.toFixed(6)+". Monte Carlo outer transmission: "+pct(result.transport.outerTransmittedFraction)+" ± "+(1.96*result.transport.outerTransmissionStandardError*100).toFixed(3)+" percentage points (approx. 95% interval). Eve angular capture: "+pct(result.transport.eveCapturedFraction)+" ± "+(1.96*result.transport.captureStandardError*100).toFixed(3)+" percentage points. Entry reflection: "+pct(result.transport.entryReflectedFraction)+". Return through inner boundary: "+pct(result.transport.returnedToCoreFraction)+". Absorbed: "+pct(result.transport.absorbedFraction)+". Safety-cap truncation: "+pct(result.transport.truncatedFraction)+". Mean scattering events: "+result.transport.meanScatterEvents.toFixed(3)+". Planar slab approximation, not a cylindrical wave solver."
   return result;
 }
 function compare() {
