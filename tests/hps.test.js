@@ -90,8 +90,8 @@ test('computational-basis measurements are exactly uniform for every HPS instanc
 test('canonicalization merges duplicate Z strings and removes global phase terms', () => {
   const instance = { n: 3, m: 5, q: 8, architecture: new Uint32Array([0, 3, 3, 5, 3]), angleIndices: new Uint32Array([3, 2, 5, 4, 1]) };
   const c = canonicalizeHpsInstance(instance);
-  assert.deepEqual([...c.architecture], [3, 5]);
-  assert.deepEqual([...c.angleIndices], [0, 4]);
+  assert.deepEqual([...c.architecture], [5]);
+  assert.deepEqual([...c.angleIndices], [4]);
 });
 
 test('canonicalization detects exact cancellation modulo q', () => {
