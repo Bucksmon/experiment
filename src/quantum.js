@@ -54,8 +54,8 @@ export function validateSecret(secret, qubits) {
 
 export function prepareState(secret, spec = {}) {
   const qubits = spec.qubits ?? secret.length;
-  validateSecret(secret, qubits);
   if (!Number.isInteger(qubits) || qubits < 1 || qubits > 16) throw new RangeError("qubits must be between 1 and 16");
+  validateSecret(secret, qubits);
   const re = new Float64Array(2 ** qubits), im = new Float64Array(2 ** qubits);
   re[0] = 1;
   const baseAngle = spec.baseAngle ?? 0.61;
