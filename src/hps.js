@@ -40,6 +40,7 @@ export function generateHpsInstance(options = {}) {
   const q = options.q ?? 8;
   const seed = options.seed ?? 20261205;
   assertInt(n, "n", 1, 16);
+  assertInt(seed, "seed", 0, 0xffffffff);
   assertInt(m, "m", 0, 4096);
   assertInt(q, "q", 1, 1_000_000);
   const random = mulberry32(seed);
@@ -168,7 +169,8 @@ export function hpsDesignBound({ n, m, t, epsilon, q }) {
     termCountCondition,
     sufficientParameters: angleDiscretizationCondition && termCountCondition,
     theorem: "TQC 2025, Theorem 5 / Corollary 6: sufficient approximate diagonal/state t-design parameter bound",
-    caveat: "This is a sufficient theorem-derived design condition, not a proof that a finite implementation is cryptographically secure."
+    stateDesignErrorExpression: "epsilon + O(t^2 / 2^n)",
+    caveat: "The parameter check establishes the sufficient diagonal-design conditions. Corollary 6 gives a state-design error epsilon + O(t^2 / 2^n); this is not a cryptographic security certification."
   };
 }
 

@@ -108,3 +108,34 @@ test('canonical forms are projectively equivalent', () => {
   assert.equal(hpsProjectiveKey(a), hpsProjectiveKey(b));
   assert.ok(Math.abs(hpsFidelity(a, b) - 1) < 1e-12);
 });
+
+test('state-vector amplitudes match the direct HPS phase formula', () => {
+  const instance = generateHpsInstance({ n: 5, m: 13, q: 16, seed: 987 });
+  const state = hpsStateVector(instance);
+  const scale = 1 / Math.sqrt(2 ** instance.n);
+  for (let x = 0; x < 2 ** instance.n; x++) {
+    let phase = 0;
+    for (let row = 0; row < instance.m; row++) {
+      let parity = 0;
+      let bits = instance.architecture[row] & x;
+      while (bits) { parity ^= bits & 1; bits >>>= 1; }
+      const eigenvalue = parity ? -1 : 1;
+      phase += (2 * Math.PI * instance.angleIndices[row] / instance.q) * eigenvalue;
+    }
+    assert.ok(Math.abs(state.re[x] - scale * Math.cos(phase)) < 1e-12);
+    assert.ok(Math.abs(state.im[x] - scale * Math.sin(phase)) < 1e-12);
+  }
+});
+
+test('projective canonicalization is idempotent', () => {
+  const original = generateHpsInstance({ n: 6, m: 50, q: 32, seed: 5521 });
+  const once = canonicalizeHpsInstance(original);
+  const twice = canonicalizeHpsInstance(once);
+  assert.deepEqual([...once.architecture], [...twice.architecture]);
+  assert.deepEqual([...once.angleIndices], [...twice.angleIndices]);
+});
+
+test('HPS generator rejects invalid seeds', () => {
+  assert.throws(() => generateHpsInstance({ seed: -1 }), RangeError);
+  assert.throws(() => generateHpsInstance({ seed: 1.5 }), RangeError);
+});
