@@ -41,8 +41,8 @@ export function waterLayerTransmission({
   const removed = 1 - ballistic;
   const scatteredShare = extinction > 0 ? scatteringM1 / extinction : 0;
   const collectedScatter = removed * scatteredShare * scatterCollection;
-  const interface = normalIncidenceTransmission(WATER_MODEL.nAir, WATER_MODEL.nWater);
-  const interfacePair = interface.transmission ** 2;
+  const interfaceResult = normalIncidenceTransmission(WATER_MODEL.nAir, WATER_MODEL.nWater);
+  const interfacePair = interfaceResult.transmission ** 2;
   return {
     ballistic,
     removed,
