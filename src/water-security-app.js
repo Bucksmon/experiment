@@ -5,7 +5,9 @@ function config() {
   return {
     thicknessMm:+$("thickness").value,
     absorptionM1:+$("absorption").value,
-    scatteringM1:+$("scattering").value,\n    incidentAngleDeg:+$("incidence").value,\n    incidentAngleSpreadDeg:+$("spread").value,
+    scatteringM1:+$("scattering").value,
+    incidentAngleDeg:+$("incidence").value,
+    incidentAngleSpreadDeg:+$("spread").value,
     sideLeakageFraction:+$("leak").value/100,
     endAccessFraction:+$("end").value/100,
     eveOffsetM:+$("offset").value/100,
