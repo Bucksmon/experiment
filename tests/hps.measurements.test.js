@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateHpsInstance, hpsComputationalBasisProbabilities } from "../src/hps.js";
+import { generateHpsInstance, hpsComputationalBasisProbabilities, hpsXBasisProbabilities } from "../src/hps.js";
 import { hpsProductBasisProbabilities, sampleHpsProductBasis, collectHpsMeasurementData, scoreHpsMeasurementData } from "../src/hps-measurements.js";
 
 const close=(a,b,t=1e-10)=>assert.ok(Math.abs(a-b)<t, a+" != "+b);
@@ -8,9 +8,8 @@ const close=(a,b,t=1e-10)=>assert.ok(Math.abs(a-b)<t, a+" != "+b);
 test("X product-basis probabilities match existing Walsh-Hadamard implementation",()=>{
  const x=generateHpsInstance({n:4,m:5,q:8,seed:17});
  const a=hpsProductBasisProbabilities(x,"XXXX");
- const b=(awaitless=>awaitless)(null);
- // Compare against the established X-basis probabilities without relying on a second implementation.
- const {hpsXBasisProbabilities}=globalThis.__unused??{};
+ const b=hpsXBasisProbabilities(x);
+ for(let i=0;i<a.length;i++)close(a[i],b[i]);
  assert.equal(a.length,16);
  close([...a].reduce((s,v)=>s+v,0),1);
 });
