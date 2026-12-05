@@ -73,7 +73,8 @@ function setStatus(message, isError = false) {
 
 function setBusy(value, message) {
   busy = value;
-  for (const id of ["run", "compare", "sweep", "export"]) $(id).disabled = value;
+  for (const id of ["run", "compare", "sweep"]) $(id).disabled = value;
+  $("export").disabled = value || !lastExport;
   if (message) setStatus(message);
 }
 
@@ -243,7 +244,7 @@ function exportCsv() {
       lastExport.createdAt, lastExport.action, c.seed, result.thicknessMm, c.absorptionM1,
       c.scatteringM1, c.incidentAngleDeg, c.incidentAngleSpreadDeg, c.sideLeakageFraction,
       c.endAccessFraction, c.eveOffsetM, c.eveApertureMm, c.noiseStd, c.bits,
-      c.photonPackets, result.design || "jacket", result.bobPowerFraction,
+      result.transport?.photonPackets ?? c.photonPackets, result.design || "jacket", result.bobPowerFraction,
       result.evePowerFraction, ci.lower, ci.upper, result.bobBer, result.eveBer,
       result.transport?.outerTransmittedFraction ?? "", result.transport?.eveCapturedFraction ?? "",
       result.transport?.entryReflectedFraction ?? "", result.transport?.returnedToCoreFraction ?? "",
