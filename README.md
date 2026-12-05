@@ -16,7 +16,16 @@ Requires Node.js 20 or later; no runtime dependencies.
 npm test
 npm run hps
 npm run hps:audit
+npm run hps:public-attack
 ```
+
+Run the public-architecture angle-recovery baseline (n, m, q, copies per basis, seed):
+
+```bash
+npm run hps:public-attack -- 8 4 16 5000 20261205
+```
+
+This is a classical Monte Carlo simulation of separable X/Y measurement records after the public CNOT-coordinate reduction. It is not a quantum hardware experiment or a test of the hidden-architecture assumption.
 
 Run the HPS simulator with explicit parameters:
 

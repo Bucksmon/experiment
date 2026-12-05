@@ -42,3 +42,9 @@ The separate property/adversarial suite adds:
 - Phase-index modular arithmetic checks across multiple q values.
 
 The CI audit now evaluates 100 deterministic seeds per each of eight configurations (800 generated instances). This is still a classical correctness campaign, not a quantum security experiment. Statistical sampler checks are regression checks with fixed seeds and tolerances.
+
+## Public-architecture attack baseline
+
+A separate baseline implements the coordinate transformation from the public-architecture learning lemma: for full-row-rank A with m <= n, it constructs an invertible binary matrix R satisfying A R = [I_m | 0]. It verifies this identity before producing any measurement data. The learner is given A, not the secret angles. The state is transformed into a product of single-qubit phase states, then independently simulated X and Y measurements estimate each phase modulo π. X and Y use separate copy batches; each batch measures all target qubits in the same basis. The simulated learner receives only sampled outcomes, not state-vector amplitudes.
+
+The use of both X and Y is an explicit measurement-level completion to resolve the sign ambiguity in unrestricted phase estimation. It should not be described as a literal reproduction of the paper's X-only measurement statement. The code's output is a classical Monte Carlo experiment, not quantum hardware evidence.

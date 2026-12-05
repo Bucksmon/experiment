@@ -51,6 +51,14 @@ The code reports this theorem-derived parameter bound only. Satisfying it does n
 
 The simulator is exponential in n and is intended for small-system validation only. No quantum hardware, multi-copy quantum attack, PGM implementation, or cryptographic protocol is included yet.
 
+## Public-architecture recovery baseline
+
+The paper's Lemma 13 proves efficient learnability when the architecture is public, full row rank, and m <= n. It constructs an invertible binary coordinate transform R with A R = [I_m | 0]. The corresponding CNOT basis permutation maps the HPS to a tensor product of m single-qubit phase states and n-m |+> states. The angles can then be estimated from local measurements using multiple copies.
+
+This repository now includes `src/hps-public-attack.js`, which computes and verifies this binary transform, simulates separable X- and Y-basis measurement records on separate batches of copies, and estimates the angles modulo the projective period π. Using both X and Y statistics avoids the sign ambiguity of X-only expectation values in the unrestricted angle grid. This is a transparent measurement-level Monte Carlo baseline, not a literal reproduction of the paper's stated X-basis-only sentence and not a quantum hardware experiment.
+
+Run `npm run hps:public-attack -- 8 4 16 5000 20261205`. The simulation never exposes the original state vector to the learner.
+
 ## Next experimental gates
 
 1. Validate HPS amplitudes and fidelity against independent direct formulas.
