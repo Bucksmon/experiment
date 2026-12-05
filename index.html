@@ -4,43 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a1020">
-  <meta name="description" content="Quantum complexity cryptography research simulator.">
-  <title>Quantum Complexity Lab</title>
+  <meta name="description" content="Hamiltonian Phase State research simulator and cryptographic assumption laboratory.">
+  <title>Hamiltonian Phase State Lab</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./"><span class="mark">Q</span><span>QUANTUM COMPLEXITY LAB<small>RESEARCH SIMULATOR</small></span></a><a href="https://github.com/Bucksmon/experiment" target="_blank" rel="noreferrer">SOURCE ↗</a></header>
+  <header class="topbar"><a class="brand" href="./"><span class="mark">H</span><span>HAMILTONIAN PHASE STATE LAB<small>QUANTUM CRYPTOGRAPHY RESEARCH</small></span></a><a href="https://github.com/Bucksmon/experiment" target="_blank" rel="noreferrer">SOURCE ↗</a></header>
   <main class="shell">
-    <section class="hero"><div class="eyebrow">RESEARCH WORKSPACE / 01</div><h1>Can quantum-system<br><em>complexity become hardness?</em></h1><p>Explore multi-qubit state preparation, finite measurement samples and hidden-label recovery. This is a research testbed, not an encryption product.</p></section>
+    <section class="hero"><div class="eyebrow">RESEARCH WORKSPACE / 02 · PUBLISHED BASELINE REPRODUCTION</div><h1>Hamiltonian<br><em>Phase States.</em></h1><p>Explore the state family from Bostanci et al. (TQC 2025). Generate phase states, inspect X-basis measurement statistics, check theorem-derived design parameters, and evaluate projective verification fidelity.</p></section>
     <section class="grid">
       <aside class="panel controls">
-        <div class="eyebrow">EXPERIMENT PARAMETERS</div>
-        <label>Qubits <output id="qubits-out">6</output><input id="qubits" type="range" min="2" max="10" value="6"></label>
-        <label>Measurement shots <output id="shots-out">2000</output><input id="shots" type="range" min="100" max="10000" step="100" value="2000"></label>
-        <label>Noise probability <output id="noise-out">0.02</output><input id="noise" type="range" min="0" max="0.2" step="0.01" value="0.02"></label>
-        <label>Experiment seed <input id="seed" type="number" min="1" max="2147483647" value="20261205"></label>
-        <button id="run" class="primary">Prepare state & measure</button>
-        <button id="recover" class="secondary" disabled>Attempt exhaustive recovery</button>
-        <p class="hint">The hidden label is generated for the experiment. The public circuit family is known to the recovery routine.</p>
+        <div class="eyebrow">HPS PARAMETERS</div>
+        <label>Qubits n <output id="n-out">6</output><input id="n" type="range" min="2" max="10" value="6"></label>
+        <label>Hamiltonian terms m <output id="m-out">120</output><input id="m" type="range" min="0" max="400" step="4" value="120"></label>
+        <label>Phase discretization q <output id="q-out">16</output><input id="q" type="range" min="2" max="64" step="2" value="16"></label>
+        <label>Design order t <output id="t-out">2</output><input id="t" type="range" min="1" max="5" value="2"></label>
+        <label>X-basis measurement shots <output id="shots-out">5000</output><input id="shots" type="range" min="100" max="20000" step="100" value="5000"></label>
+        <label>Experiment seed<input id="seed" type="number" min="1" max="2147483647" value="20261205"></label>
+        <button id="run" class="primary">Generate HPS & measure</button>
+        <p class="hint">The architecture and phase angles are sampled from a seeded pseudorandom generator. This is classical state-vector simulation, not quantum hardware.</p>
       </aside>
       <section class="main">
         <div class="panel">
-          <div class="panel-head"><div><div class="eyebrow">SYSTEM MODEL</div><h2>Parameterized entangled state</h2></div><span class="tag">CLASSICAL STATE-VECTOR SIMULATION</span></div>
-          <div class="formula">|ψ(x)⟩ = U<sub>public</sub>(x) |0…0⟩</div>
-          <p class="muted">A candidate bitstring controls public rotation parameters. A nearest-neighbour entangling layer creates correlated measurement outcomes. The circuit is intentionally small and fully classically simulable.</p>
-          <div class="stats"><article><span>STATE DIMENSION</span><strong id="dimension">—</strong></article><article><span>MEASUREMENT SHOTS</span><strong id="shot-count">—</strong></article><article><span>UNIQUE OUTCOMES</span><strong id="unique">—</strong></article></div>
-          <div class="eyebrow section-label">MEASUREMENT DISTRIBUTION</div><div id="histogram" class="histogram"><p class="muted">Run an experiment to generate measurement counts.</p></div>
+          <div class="panel-head"><div><div class="eyebrow">MATHEMATICAL OBJECT</div><h2>Hamiltonian Phase State</h2></div><span class="tag">TQC 2025 BASELINE</span></div>
+          <div class="formula">|Φ<sub>θ</sub><sup>A</sup>⟩ = exp(i Σ θ<sub>r</sub> Z<sup>A<sub>r</sub></sup>) |+⟩<sup>⊗n</sup></div>
+          <p class="muted">Each architecture row selects a multi-qubit Z-string. Its discretized phase is applied to the uniform superposition. All computational-basis amplitudes have equal magnitude; the information is carried in their relative phases.</p>
+          <div class="stats">
+            <article><span>STATE DIMENSION</span><strong id="dimension">—</strong></article>
+            <article><span>ARCHITECTURE TERMS</span><strong id="terms">—</strong></article>
+            <article><span>OBSERVED X OUTCOMES</span><strong id="unique">—</strong></article>
+          </div>
+          <div class="eyebrow section-label">X-BASIS MEASUREMENT DISTRIBUTION</div><div id="histogram" class="histogram"><p class="muted">Generate an HPS instance to view measurement statistics.</p></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><div><div class="eyebrow">INVERSION EXPERIMENT</div><h2>Can the hidden label be recovered?</h2></div><span id="status" class="tag">NOT RUN</span></div>
-          <div class="stats"><article><span>HIDDEN LABEL</span><strong id="secret">—</strong></article><article><span>RECOVERED LABEL</span><strong id="recovered">—</strong></article><article><span>CANDIDATES TESTED</span><strong id="tested">—</strong></article></div>
-          <div class="stats"><article><span>TOP LOG-LIKELIHOOD</span><strong id="score">—</strong></article><article><span>TOP-RUNNER-UP GAP</span><strong id="gap">—</strong></article><article><span>RECOVERY TIME</span><strong id="elapsed">—</strong></article></div>
-          <p id="interpretation" class="notice">No experiment has been run. Results will be labelled as simulated observations, not cryptographic evidence.</p>
+          <div class="panel-head"><div><div class="eyebrow">THEOREM-DERIVED PARAMETER CHECK</div><h2>Approximate t-design sufficient bound</h2></div><span id="design-status" class="tag">NOT RUN</span></div>
+          <div class="formula">m ≥ 2t (2nt + ln(1/ε)), &nbsp; q &gt; 2t</div>
+          <div class="stats">
+            <article><span>MINIMUM TERMS REQUIRED</span><strong id="minimum-m">—</strong></article>
+            <article><span>ACTUAL TERMS</span><strong id="actual-m">—</strong></article>
+            <article><span>ANGLE CONDITION</span><strong id="angle-condition">—</strong></article>
+          </div>
+          <p id="design-note" class="notice">The bound is a sufficient condition stated in the TQC 2025 paper. It is not a cryptographic security proof for a finite implementation.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><div class="eyebrow">PROJECTIVE VERIFIER</div><h2>Candidate-state fidelity</h2></div><span id="verify-status" class="tag">NOT RUN</span></div>
+          <p class="muted">The HPS search verifier projects onto the generated state. We perturb one public phase index and calculate the exact acceptance probability |⟨Φ|Φ′⟩|² for this small simulated instance.</p>
+          <div class="stats">
+            <article><span>VERIFIER ACCEPTANCE</span><strong id="fidelity">—</strong></article>
+            <article><span>PHASE INDICES CHANGED</span><strong id="changed">—</strong></article>
+            <article><span>LOGICAL CNOT ESTIMATE</span><strong id="cnots">—</strong></article>
+          </div>
+          <p id="verify-note" class="notice">A high fidelity means the perturbed candidate is hard for this verifier to distinguish from the original in one projective test. It does not imply a successful attack or a cryptographic break.</p>
         </div>
       </section>
     </section>
-    <section class="boundary"><strong>Security boundary:</strong> this is a deliberately transparent toy inversion benchmark. It has no trapdoor, no encryption interface and no security proof. Its purpose is to expose collisions, finite-sample ambiguity and attack costs before any cryptographic claim is considered.</section>
-    <footer>QUANTUM COMPLEXITY LAB · RESEARCH PROTOTYPE · NO CRYPTOGRAPHIC USE</footer>
+    <section class="boundary"><strong>Security boundary:</strong> HPS is a published research assumption, not an algorithm invented here. The simulator reproduces small instances and mathematical diagnostics. It does not implement a quantum adversary, a PGM attack, a cryptographic protocol or a security proof.</section>
+    <footer>HAMILTONIAN PHASE STATE LAB · CLASSICAL SIMULATION · NO CRYPTOGRAPHIC USE</footer>
   </main>
   <script type="module" src="./src/app.js"></script>
 </body>
