@@ -87,7 +87,8 @@ export function simulateWaterSlab({
   maxEveAngleDeg = 35,
   seed = 20261205
 }) {
-  if (!(thicknessMm > 0) || absorptionM1 < 0 || scatteringM1 < 0 ||
+  if (![thicknessMm, absorptionM1, scatteringM1, anisotropyG, maxEveAngleDeg].every(Number.isFinite) ||
+      !(thicknessMm > 0) || absorptionM1 < 0 || scatteringM1 < 0 ||
       !Number.isInteger(photonPackets) || photonPackets < 100 ||
       anisotropyG < -0.95 || anisotropyG > 0.95 ||
       maxEveAngleDeg < 0 || maxEveAngleDeg > 90) {
@@ -108,7 +109,7 @@ export function simulateWaterSlab({
     while (alive && steps++ < 10000) {
       if (extinction > 0) {
         const freePath = -Math.log(Math.max(random(), 1e-15)) / extinction;
-        const boundaryDistance = mu > 0 ? (d - x) / mu : -x / mu;
+        const boundaryDistance = Math.abs(mu) < 1e-12 ? Infinity : (mu > 0 ? (d - x) / mu : -x / mu);
         if (freePath < boundaryDistance) {
           x += mu * freePath;
           totalPathM += freePath;
@@ -127,7 +128,7 @@ export function simulateWaterSlab({
           x += mu * travelled;
         }
       } else {
-        const boundaryDistance = mu > 0 ? (d - x) / mu : -x / mu;
+        const boundaryDistance = Math.abs(mu) < 1e-12 ? Infinity : (mu > 0 ? (d - x) / mu : -x / mu);
         totalPathM += boundaryDistance;
         x += mu * boundaryDistance;
       }
