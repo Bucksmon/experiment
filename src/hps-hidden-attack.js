@@ -1,7 +1,7 @@
 // Small-instance hidden-architecture HPS maximum-likelihood baseline.
 // The learner receives only classical product-Pauli outcome counts from independent copies.
 // Enumeration is deliberately exponential and is not an efficient attack.
-import { validateHpsInstance, hpsFidelity, canonicalizeHpsInstance } from "./hps.js";
+import { validateHpsInstance, hpsFidelity, canonicalizeHpsInstance, hpsProjectiveKey } from "./hps.js";
 import { collectHpsMeasurementData, scoreHpsMeasurementData } from "./hps-measurements.js";
 
 function* canonicalCandidates(n,m,q,maxCandidates) {
@@ -57,20 +57,33 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
   const training=collectHpsMeasurementData(instance,trainingCopies,strategy,seed);
   const evaluation=collectHpsMeasurementData(instance,evaluationCopies,strategy,(seed^0x9e3779b9)>>>0);
   let best=null, candidatesTested=0, maximumLikelihoodTieCount=0;
+  let maximumLikelihoodTieFidelityMin=Infinity, maximumLikelihoodTieFidelityMax=-Infinity;
+  const maximumLikelihoodTieProjectiveKeys=new Set();
   for(const candidate of canonicalCandidates(n,m,q,maxCandidates)){
     const score=scoreHpsMeasurementData(candidate,training).logLikelihood;
     candidatesTested++;
+    let isNewBest=false, isTie=false;
     if(!best){
-      best={candidate,trainingLogLikelihood:score};
-      maximumLikelihoodTieCount=1;
-      continue;
+      isNewBest=true;
+    }else{
+      const tolerance=tieTolerance*Math.max(1,Math.abs(score),Math.abs(best.trainingLogLikelihood));
+      if(score>best.trainingLogLikelihood+tolerance)isNewBest=true;
+      else if(Math.abs(score-best.trainingLogLikelihood)<=tolerance)isTie=true;
     }
-    const tolerance=tieTolerance*Math.max(1,Math.abs(score),Math.abs(best.trainingLogLikelihood));
-    if(score>best.trainingLogLikelihood+tolerance){
+    if(isNewBest){
       best={candidate,trainingLogLikelihood:score};
-      maximumLikelihoodTieCount=1;
-    }else if(Math.abs(score-best.trainingLogLikelihood)<=tolerance){
+      maximumLikelihoodTieCount=0;
+      maximumLikelihoodTieFidelityMin=Infinity;
+      maximumLikelihoodTieFidelityMax=-Infinity;
+      maximumLikelihoodTieProjectiveKeys.clear();
+      isTie=true;
+    }
+    if(isTie){
       maximumLikelihoodTieCount++;
+      const fidelity=hpsFidelity(instance,candidate);
+      maximumLikelihoodTieFidelityMin=Math.min(maximumLikelihoodTieFidelityMin,fidelity);
+      maximumLikelihoodTieFidelityMax=Math.max(maximumLikelihoodTieFidelityMax,fidelity);
+      maximumLikelihoodTieProjectiveKeys.add(hpsProjectiveKey(candidate));
     }
   }
   const fullCount=sumCanonicalCount(n,m,q);
@@ -93,6 +106,10 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     maximumLikelihoodTieCount,
     uniqueMaximumLikelihood:maximumLikelihoodTieCount===1,
     tieTolerance,
+    maximumLikelihoodTieProjectiveClassCount:maximumLikelihoodTieProjectiveKeys.size,
+    maximumLikelihoodTieFidelityMin:Number.isFinite(maximumLikelihoodTieFidelityMin)?maximumLikelihoodTieFidelityMin:null,
+    maximumLikelihoodTieFidelityMax:Number.isFinite(maximumLikelihoodTieFidelityMax)?maximumLikelihoodTieFidelityMax:null,
+    allMaximumLikelihoodTiesMatchTargetState:maximumLikelihoodTieFidelityMin>1-1e-10,
     recoveredArchitecture:best?Array.from(best.candidate.architecture):null,
     recoveredAngleIndices:best?Array.from(best.candidate.angleIndices):null,
     canonicalParameterMatch:Boolean(canonicalParameterMatch),
@@ -102,7 +119,7 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     heldOutLogLikelihood:evaluationLogLikelihood,
     heldOutAverageNegativeLogLikelihood:best?-evaluationLogLikelihood/evaluationCopies:null,
     elapsedMilliseconds:performance.now()-startedAt,
-    caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier. When maximumLikelihoodTieCount exceeds one, the reported selected-candidate recovery metrics depend on deterministic enumeration order and must not be interpreted as unique identification."
+    caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier. When maximumLikelihoodTieCount exceeds one, selected-candidate recovery alone does not establish unique parameter identification. The fidelity range over all tied candidates is reported to distinguish harmless parameter aliases from state-level ambiguity."
   };
 }
 
