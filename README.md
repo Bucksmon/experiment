@@ -41,6 +41,12 @@ This is an educational/research simulation, not a validated optical engineering 
 
 The simulation PRNG is seeded for reproducibility and is **not** suitable for cryptographic key generation.
 
+## Physical-layer key-generation demonstrator
+
+The additional key lab creates synthetic correlated Gaussian channel observations for Alice and Bob and a spatially decorrelated observation for Eve. It demonstrates median quantisation, QBER calculation, an explicitly toy reconciliation leakage budget, SHA-256 digest compression, HMAC transcript authentication and an AES-GCM encrypt/decrypt round trip using the derived demo material.
+
+**This is not a secure key-generation protocol.** The deterministic PRNG is not cryptographically secure; the observations are generated in software, not measured from air or a physical optical channel; the reconciliation step is not an error-correcting code; SHA-256 digest compression is not a proven privacy-amplification extractor; the HMAC bootstrap is a hard-coded demonstration secret; and the simulator does not estimate Eve's conditional min-entropy. The reported remaining bits are a heuristic display, not a security bound. Never use this demo key to protect real information.
+
 ## Research comparisons
 
 Use **Run comparison** to compare the three structures under the same high-level scenario settings. The comparison is useful for identifying model behaviour and hypotheses; it does not establish that water provides a security advantage. Inspect legitimate received power, Eve's estimated captured power, BER proxy, alert rate and outage rate together.
