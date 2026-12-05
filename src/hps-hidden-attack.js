@@ -74,7 +74,7 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     }
   }
   const fullCount=sumCanonicalCount(n,m,q);
-  const searchComplete=candidatesTested===fullCount;
+  const searchComplete=BigInt(candidatesTested)===fullCount;
   const evaluationLogLikelihood=best?logLikelihood(best.probabilities,evaluation):null;
   const trueCanonical=canonicalizeHpsInstance(instance);
   const candidateCanonical=best?canonicalizeHpsInstance(best.candidate):null;
@@ -99,11 +99,11 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
 
 function sumCanonicalCount(n,m,q){
   const N=2**n-1;
-  let total=1, choose=1, power=1;
+  let total=1n, choose=1n, power=1n;
   for(let s=1;s<=Math.min(m,N);s++){
-    choose=choose*(N-s+1)/s;
-    power*=q-1;
+    choose=choose*BigInt(N-s+1)/BigInt(s);
+    power*=BigInt(q-1);
     total+=choose*power;
   }
-  return Math.round(total);
+  return total;
 }
