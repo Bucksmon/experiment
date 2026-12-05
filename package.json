@@ -1,0 +1,14 @@
+{
+  "name": "airshield-optical-security-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-based optical corridor and atmospheric channel research simulator",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
