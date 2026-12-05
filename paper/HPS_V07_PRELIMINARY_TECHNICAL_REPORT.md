@@ -1,74 +1,67 @@
-# Measurement-Restricted Recovery of Hamiltonian Phase States: A Reproducible Classical-Simulation Pilot
+# Measurement-Restricted Recovery of Hamiltonian Phase States: A Reproducible Classical-Simulation Study
 
-**Technical report — preliminary results and experimental audit**  
-**Version:** 0.7-draft  
+**Technical report — preliminary empirical study and implementation audit**  
+**Version:** 0.7  
 **Date:** 5 December 2026  
 **Author:** [Author name and affiliation to be completed]  
-**Code repository:** https://github.com/Bucksmon/experiment  
-**Reproducibility commit (merged baseline):** `6762945c2546109cd3893845a3d0a4d999af2496`  
-**CI run:** [GitHub Actions run #123](https://github.com/Bucksmon/experiment/actions/runs/47537505700)
+**Repository:** https://github.com/Bucksmon/experiment
 
-> **Status and scope.** This is a reproducible pilot report, not a claim of a new HPS construction, a cryptographic break, or a publication-ready security result. The available measured study is a small classical simulation at (n=3,m=2,q=4), and the analysis below identifies a structural degeneracy in that setting. A generic-(q), 100-instance follow-up is configured in the research branch but has not yet produced verified results. Those results must be incorporated before this can be submitted as a completed empirical paper.
+> **Scope.** This report documents a finite-size classical-simulation study of product-Pauli measurement access to Hamiltonian Phase States (HPS). It does not claim a new HPS construction, a quantum-hardware experiment, an efficient cryptographic attack, or a security proof. The results are specific to a small, fully enumerable model. The report is suitable as a transparent preliminary technical report and research record; it is not yet a completed journal or conference submission.
 
 ## Abstract
 
-We implement a classical state-vector simulator and a bounded hidden-architecture maximum-likelihood baseline for Hamiltonian Phase States (HPS). The learner is given product-Pauli measurement settings and outcome counts from independently prepared copies; it does not receive state-vector amplitudes. For each small instance, the learner enumerates a finite canonical hypothesis family and selects a maximum-likelihood candidate. We compare all-X, all-Y, all-Z, alternating global X/Y, and randomized local-Pauli measurement protocols.
+We implement a classical state-vector simulator and a bounded hidden-architecture maximum-likelihood learner for Hamiltonian Phase States (HPS). The learner receives product-Pauli measurement settings and outcome counts from independently prepared copies; it does not receive state-vector amplitudes. For each small instance, it enumerates a finite canonical hypothesis family and selects a maximum-likelihood candidate. We compare all-X, all-Y, all-Z, alternating global X/Y, and randomized local-Pauli measurement protocols.
 
-The available continuous-integration experiment covers 20 independently generated instances with three qubits, at most two nonzero diagonal terms, and four discrete phase values. It uses 5,000 training and 5,000 held-out copies per strategy and completely enumerates 211 canonical hypotheses. The observed projective-state recovery rates are 100% for all-X, 25% for all-Y, 30% for all-Z, 100% for alternating global X/Y, and 100% for randomized local Pauli. Exact canonical-parameter recovery is substantially lower.
+Two finite-size experiments were executed. The first used 20 independently generated instances with three qubits, at most two nonzero diagonal terms, and four discrete phase values (q=4). A mathematical audit shows that this is a special Pauli-degenerate setting: each allowed phase factor is, up to global phase, identity or a Pauli-Z string. Consequently, the resulting state is a product eigenstate of global X measurements, while Y and Z outcomes are uniform. The apparent Y-only and Z-only recovery rates in the original run are therefore artifacts of maximum-likelihood tie-breaking.
 
-A mathematical audit explains why these figures cannot be generalized: when (q=4), each allowed phase factor is, up to a global phase, either identity or a Pauli-Z string. The resulting state is a product eigenstate of global X measurements. Y and Z measurements are uniform and therefore contain no information about which candidate state was prepared. The nonzero Y-only and Z-only recovery frequencies arise from deterministic tie-breaking among equal-likelihood hypotheses, not from information in the observations. This makes the q=4 experiment a useful degeneracy control, not evidence of generic HPS learnability. We specify a follow-up at (q=8) with 100 independent instances and explicit likelihood-tie reporting.
+The follow-up used q=8, 100 independent instances, 1,000 training copies and 1,000 held-out copies per strategy and instance, and complete enumeration of 1,079 canonical hypotheses. Random local-Pauli measurements achieved projective-state recovery in 100/100 instances. Crucially, a tie-set audit found that every maximum-likelihood candidate in all 100 random-local-Pauli trials represented the target state up to global phase, even though exact canonical-parameter recovery was only 43/100. Balanced global X/Y measurements achieved all-tied-candidate state identification in 73/100 instances. These are finite-size classical-simulation observations, not cryptographic security conclusions.
 
 **Keywords:** Hamiltonian Phase States; product-Pauli measurements; maximum likelihood; finite-copy learning; classical simulation; identifiability; reproducibility.
 
 ## 1. Introduction
 
-Hamiltonian Phase States are a family of quantum phase states associated with structured diagonal Hamiltonians. Bostanci, Haferkamp, Hangleiter, and Poremba introduced HPS as a quantum hardness assumption and studied their role in quantum pseudorandomness and related primitives [1]. The HPS problem concerns decoding the hidden structure of states generated by random IQP-type circuits.
+Hamiltonian Phase States are quantum phase states associated with structured diagonal Hamiltonians. Bostanci, Haferkamp, Hangleiter, and Poremba introduced HPS as a quantum hardness assumption and studied their role in quantum pseudorandomness and related primitives [1]. The HPS problem concerns decoding hidden structure in states generated by random instantaneous quantum polynomial-time (IQP)-type circuits.
 
-The present project does not introduce HPS. It studies a narrower experimental question: how do selected product-Pauli measurement restrictions affect a small classical maximum-likelihood learner's ability to identify an HPS state in a finite, explicitly enumerable hypothesis family?
+This project does not introduce HPS. It studies a narrower experimental question: how do selected product-Pauli measurement restrictions affect a small classical maximum-likelihood learner's ability to identify an HPS state in a finite, explicitly enumerable hypothesis family?
 
-The distinction between state identification and parameter identification is central. Different parameter tuples can encode the same physical state up to global phase. Conversely, a measurement protocol can leave many candidate states observationally indistinguishable. A report that records only whether the first maximum-likelihood candidate matches the hidden tuple can therefore be misleading unless it also reports likelihood ties and projective-state fidelity.
+The distinction between state identification and parameter identification is central. Different parameter tuples can encode the same physical state up to global phase. Conversely, a measurement protocol can leave multiple physically different candidate states observationally indistinguishable. A report that records only whether the first maximum-likelihood candidate matches the hidden tuple can therefore be misleading unless it also reports likelihood ties and projective-state fidelity.
 
 ### 1.1 Research questions
 
-The pilot addresses four questions:
-
-1. Do the selected product-Pauli measurement protocols yield different finite-sample recovery outcomes in the implemented simulator?
+1. Do selected product-Pauli measurement protocols yield different finite-sample recovery outcomes in the implemented simulator?
 2. Do those differences reflect information in the observations, or are they explained by non-identifiability and maximum-likelihood ties?
 3. How should projective-state recovery be distinguished from exact canonical-parameter recovery?
-4. What experiment is required before drawing conclusions beyond the special q=4 setting?
+4. What conclusions remain valid when the q=4 special case is separated from the generic-q experiment?
 
-### 1.2 Contributions of this report
+### 1.2 Scope of contribution
 
-The defensible contributions are engineering and experimental rather than a new cryptographic construction:
+The defensible contributions are implementation and experimental analysis rather than a new cryptographic construction:
 
 - a reproducible classical simulator for small HPS instances;
 - a product-Pauli measurement data-generation and likelihood-scoring pipeline;
 - a bounded exhaustive classical maximum-likelihood baseline;
-- an audit showing that the q=4 measurement study is structurally degenerate;
-- an explicit separation of state recovery, parameter recovery, and likelihood identifiability;
-- a follow-up experiment design using q=8 and more independent instances.
+- a mathematical audit of the q=4 Pauli degeneracy;
+- an explicit tie-set analysis distinguishing parameter ambiguity from state ambiguity;
+- a 100-instance q=8 comparison of five product-Pauli measurement strategies.
 
 No claim is made that these components improve the asymptotic security or complexity of HPS.
 
 ## 2. Mathematical and computational model
 
-For an instance with (n) qubits, (m) diagonal terms, and phase denominator (q), the simulator prepares a state of the form
+For an instance with n qubits, m diagonal terms, and phase denominator q, the simulator prepares
 
-[
-|Phiangle =
-rac{1}{sqrt{2^n}}
-sum_{xin{0,1}^n}
-exp!left(isum_{j=1}^{m}
-rac{2pi k_j}{q}(-1)^{a_jcdot x}ight)|xangle,
-]
+```text
+|Phi> = 2^(-n/2) sum_{x in {0,1}^n}
+        exp(i * sum_{j=1}^m (2*pi*k_j/q) * (-1)^(a_j dot x)) |x>
+```
 
-where (a_j) is represented by an (n)-bit mask and (k_jin{0,ldots,q-1}). This expression describes the simulator's parameterization; it should not be read as a claim that every choice of the finite parameters is distributed exactly as the cryptographic HPS ensemble in [1].
+Here, each a_j is represented by an n-bit mask and each k_j is in {0,...,q-1}. This expression describes the simulator's parameterization; it should not be read as a claim that every choice of these finite parameters is distributed exactly as the cryptographic HPS ensemble in [1].
 
-The simulator stores state amplitudes as separate real and imaginary arrays and explicitly computes the (2^n)-dimensional state vector. This is practical only for small (n) and is a classical numerical calculation.
+The simulator stores state amplitudes as separate real and imaginary arrays and explicitly computes the 2^n-dimensional state vector. This is a classical numerical calculation practical only for small n.
 
 ### 2.1 Product-Pauli measurement model
 
-For each shot, a product basis (Bin{X,Y,Z}^n) is selected. The state is transformed into the corresponding measurement basis, and one computational-basis outcome is sampled from the resulting probability distribution. Counts are grouped by basis setting.
+For each shot, a product basis B in {X,Y,Z}^n is selected. The state is transformed into the corresponding measurement basis, and one computational-basis outcome is sampled from the resulting probability distribution. Counts are grouped by basis setting.
 
 The implemented strategies are:
 
@@ -78,64 +71,73 @@ The implemented strategies are:
 - **XY-balanced:** shots alternate between the global all-X and global all-Y settings.
 - **Random local Pauli:** each qubit's basis is sampled independently from X, Y, and Z for each shot.
 
-The XY-balanced strategy is only two global measurement settings; it is not a fully independent per-qubit X/Y design. The random-local-Pauli strategy samples among (3^n) possible product settings.
+The XY-balanced strategy uses only two global measurement settings; it is not a fully independent per-qubit X/Y design. The random-local-Pauli strategy samples among 3^n possible product settings.
 
 ### 2.2 Hidden-architecture learner
 
 The learner receives only sampled basis labels and outcome counts. It scores each candidate by the classical log-likelihood
 
-[
-ell(	heta;D)=sum_{B,y}N_{B,y}log p_	heta(ymid B),
-]
+```text
+ell(theta; D) = sum_{B,y} N_{B,y} * log p_theta(y | B)
+```
 
-where (N_{B,y}) is the observed count for outcome (y) in basis (B).
+where N_{B,y} is the observed count for outcome y in basis B.
 
-The candidate family is canonicalized by combining repeated nonzero masks modulo (q), removing zero masks and terms whose combined angle is zero, and sorting masks. The exhaustive generator considers up to (m) distinct nonzero masks with angle indices in ({1,ldots,q-1}). For the reported (n=3,m=2,q=4) setting, the candidate count is
+The candidate family is canonicalized by combining repeated nonzero masks modulo q, removing zero masks and terms whose combined angle is zero, and sorting masks. The exhaustive generator considers up to m distinct nonzero masks with angle indices in {1,...,q-1}.
 
-[
-1+inom{7}{1}3+inom{7}{2}3^2=211.
-]
+For n=3, m=2, and q=4, the candidate count is:
 
-All 211 candidates were evaluated in every reported trial. This is exhaustive only within the implemented finite canonical family. It is not an efficient attack and does not establish hardness when the candidate family or dimension grows.
+```text
+1 + C(7,1)*3 + C(7,2)*3^2 = 211
+```
 
-### 2.3 Evaluation metrics
+For n=3, m=2, and q=8, it is:
 
-We report two distinct recovery criteria:
+```text
+1 + C(7,1)*7 + C(7,2)*7^2 = 1,079
+```
 
-- **Projective-state recovery:** the selected candidate's state fidelity with the target exceeds the implementation threshold (1-10^{-10}).
+The learner exhaustively enumerates these finite canonical families. This is not an efficient attack and does not establish hardness when the candidate family or dimension grows.
+
+### 2.3 Evaluation metrics and tie analysis
+
+We report:
+
+- **Selected-candidate projective-state recovery:** the selected candidate's fidelity with the target exceeds 1 - 10^-10.
 - **Exact canonical-parameter recovery:** the selected candidate's canonical mask list and angle-index list equal the target's canonical representation.
+- **Maximum-likelihood tie count:** the number of candidates whose training log-likelihood is within the configured numerical tolerance of the maximum.
+- **Tie-set state identifiability:** whether every maximum-likelihood candidate has target-state fidelity greater than 1 - 10^-10.
 
 The fidelity verifier uses state vectors from the simulator. It is an evaluation oracle in this classical experiment, not information supplied to the learner. Held-out negative log-likelihood is computed on a separate sampled set generated with a different random seed.
 
-A further limitation of the original run is that it did not record the number of maximum-likelihood ties. The selected candidate was the first candidate attaining the maximum because updates occurred only for a strictly larger score. Consequently, exact recovery and even selected-candidate projective recovery can depend on enumeration order when the observations do not uniquely identify a hypothesis. A tie-counting change and regression test have since been added on the follow-up research branch; they are not part of merged CI run #123.
+The tie-set metrics matter because parameter aliases and genuinely different states are different forms of ambiguity. A non-unique maximum-likelihood parameter tuple can still identify a unique physical state up to global phase. Conversely, a selected candidate can happen to match the target even when many tied candidates represent different states.
 
 ## 3. Experimental setup
 
-The merged CI run #123 executed the following HPS measurement study:
+Two experiments are reported.
 
-| Parameter | Value |
-|---|---:|
-| Independent generated instances | 20 |
-| Qubits (n) | 3 |
-| Maximum terms (m) | 2 |
-| Phase denominator (q) | 4 |
-| Training copies per strategy and instance | 5,000 |
-| Held-out copies per strategy and instance | 5,000 |
-| Total copies per strategy and instance | 10,000 |
-| Candidate cap | 1,000 |
-| Canonical hypotheses enumerated | 211 |
-| Search completeness | Complete in all trials |
-| Measurement strategies | 5 |
+| Parameter | q=4 control | q=8 follow-up |
+|---|---:|---:|
+| Independent generated instances | 20 | 100 |
+| Qubits n | 3 | 3 |
+| Maximum terms m | 2 | 2 |
+| Phase denominator q | 4 | 8 |
+| Training copies per strategy/instance | 5,000 | 1,000 |
+| Held-out copies per strategy/instance | 5,000 | 1,000 |
+| Total copies per strategy/instance | 10,000 | 2,000 |
+| Canonical hypotheses | 211 | 1,079 |
+| Candidate cap | 1,000 | 2,000 |
+| Search completion | 20/20 | 500/500 strategy-instance cells |
 
-Each trial used a distinct instance seed derived from the experiment seed and trial index. Strategy-specific measurement seeds were also derived deterministically. The raw artifact contains all per-trial results.
+Each trial used a distinct instance seed derived deterministically from the experiment seed and trial index. Strategy-specific measurement seeds were also derived deterministically. The q=8 experiment has five strategy cells per instance, resulting in 500 strategy-by-instance observations.
 
-The run used Node.js 22 on GitHub-hosted Ubuntu as specified by the workflow. The CI test job and deployment job both completed successfully. This validates execution of the merged workflow, not correctness of a cryptographic security claim.
+The final validation workflow used Node.js 22 on GitHub-hosted Ubuntu. GitHub Actions run #129 completed successfully, including the full test suite, q=4 control, q=8 experiment, extended benchmark, JSON validation, and artifact uploads. This validates execution of the workflow and code path, not a cryptographic security claim.
 
 ## 4. Results
 
-### 4.1 Observed recovery and held-out likelihood
+### 4.1 q=4 special-case control
 
-| Measurement strategy | Projective recovery | Exact canonical-parameter recovery | Mean held-out NLL |
+| Measurement strategy | Selected-candidate projective recovery | Exact canonical-parameter recovery | Mean held-out NLL |
 |---|---:|---:|---:|
 | X-only | 20/20 (100%) | 5/20 (25%) | 0.0000 |
 | Y-only | 5/20 (25%) | 0/20 (0%) | 2.0794 |
@@ -143,80 +145,122 @@ The run used Node.js 22 on GitHub-hosted Ubuntu as specified by the workflow. Th
 | XY-balanced | 20/20 (100%) | 5/20 (25%) | 1.0397 |
 | Random local Pauli | 20/20 (100%) | 2/20 (10%) | 1.3852 |
 
-For a 20-instance cell with 20 successes, the two-sided 95% Wilson interval is approximately [0.8389, 1.0000]. For Y-only, the projective-recovery interval is approximately [0.1119, 0.4687]; for Z-only it is approximately [0.1455, 0.5190]. These intervals quantify variation across the generated finite simulation instances; they are not cryptographic security bounds.
+For a 20-instance cell with 20 successes, the two-sided 95% Wilson interval is approximately [0.8389, 1.0000]. These intervals describe finite simulation variation, not cryptographic security bounds.
 
-The average number of distinct training settings was 1 for X-only, Y-only, and Z-only; 2 for XY-balanced; and approximately 27 for random local Pauli. Mean classical runtimes were approximately 3.54 ms, 3.15 ms, 2.96 ms, 3.64 ms, and 10.55 ms respectively in this small CI environment. These timings are implementation-specific and should not be generalized to larger instances or hardware.
+#### Why q=4 is degenerate
 
-### 4.2 Why q=4 is a special case
+At q=4, a phase term has angle 2*pi*k/4, with k in {0,1,2,3}. For parity eigenvalue s in {+1,-1}, its phase factor is:
 
-At (q=4), a phase term has angle (2pi k/4), with (kin{0,1,2,3}). For parity eigenvalue (sin{+1,-1}), its phase factor is
+```text
+exp(i * (pi*k/2) * s)
+```
 
-[
-e^{i(pi k/2)s}.
-]
+For k=0, this is identity. For k=1, it is i*s. For k=2, it is -1. For k=3, it is -i*s. Thus, up to a scalar global phase, each term is either identity or a Pauli-Z parity operator.
 
-For (k=0), this is identity. For (k=1), it equals (i,s); for (k=2), it equals (-1); and for (k=3), it equals (-i,s). Thus each factor is, up to a scalar global phase, either identity or the parity operator (Z^{a_j}).
+The product of these commuting terms is therefore, up to global phase, a Pauli-Z string. Acting on |+>^n, it produces another product state in which every qubit is an eigenstate of X. The global X-basis outcome is deterministic.
 
-The product of these commuting terms is therefore, up to global phase, a Pauli-Z string. Acting on (|+angle^{otimes n}), it produces another product state in which every qubit is an eigenstate of X. The global X-basis outcome is deterministic.
+This explains the X-only 100% projective-state recovery in this parameter regime. It is a property of the q=4 restriction, not evidence that generic HPS states are easy to learn.
 
-This derivation explains the X-only 100% projective-state recovery in this parameter regime. It is a property of the q=4 restriction, not evidence that generic HPS states are easy to learn.
+For these q=4 states, Y and Z measurements yield uniform outcome distributions. Those observations do not distinguish candidate hypotheses. The original implementation selected the first candidate attaining the maximum likelihood. Consequently, the reported Y-only and Z-only recovery frequencies are tie-breaking coincidences, not evidence that those measurements recovered the hidden state. A regression test now verifies that an uninformative q=4 Y-only experiment exposes all 211 hypotheses as tied and includes physically different states.
 
-For these q=4 states, measuring in Y or Z yields uniform outcome distributions. Those observations do not distinguish the candidate hypotheses. As a result, the reported Y-only and Z-only selected-candidate recovery frequencies are not meaningful estimates of information-theoretic recovery: all candidate likelihoods are equal (up to numerical tolerance), and the original implementation deterministically selected the first enumerated maximum. The 25% and 30% rates are therefore tie-breaking coincidences, not successful learning from Y or Z data.
+### 4.2 q=8 generic-phase pilot
 
-The XY-balanced protocol combines an informative X component with an uninformative Y component. Random local Pauli measurements include some X-basis information, but the fraction and pattern of X measurements differ by setting. Their apparent success in this q=4 pilot does not establish a generic measurement advantage.
+The q=8 follow-up used 100 independently generated instances, 1,000 training copies and 1,000 held-out copies per strategy and instance, and complete enumeration of all 1,079 canonical hypotheses.
 
-### 4.3 State recovery is not parameter recovery
+| Measurement strategy | Selected-candidate projective recovery | Wilson 95% CI | Exact canonical-parameter recovery | Mean held-out NLL |
+|---|---:|---:|---:|---:|
+| X-only | 57/100 (57%) | [47.2%, 66.3%] | 30/100 (30%) | 0.5268 |
+| Y-only | 38/100 (38%) | [29.1%, 47.8%] | 20/100 (20%) | 1.7814 |
+| Z-only | 16/100 (16%) | [10.1%, 24.4%] | 12/100 (12%) | 2.0794 |
+| XY-balanced | 82/100 (82%) | [73.3%, 88.3%] | 39/100 (39%) | 1.1541 |
+| Random local Pauli | 100/100 (100%) | [96.3%, 100%] | 43/100 (43%) | 1.4848 |
 
-Even in X-only measurements, exact canonical-parameter recovery is 25% while projective-state recovery is 100%. The state is determined by the resulting X eigenvalue string in this special case, but many different parameter tuples can represent that same state up to global phase. The experiment therefore illustrates why a state-learning task and a hidden-parameter decoding task must be evaluated separately.
+Wilson intervals quantify variation across the 100 generated instances. They are not security bounds. The mean number of distinct training settings was 1, 1, 1, 2, and 27 for X-only, Y-only, Z-only, XY-balanced, and random local Pauli, respectively. Mean classical runtimes in the final validation run were approximately 2.17 ms, 3.17 ms, 5.04 ms, 2.91 ms, and 22.98 ms per instance/strategy. These small timing differences are machine- and run-dependent.
 
-A further requirement for future reports is to disclose the maximum-likelihood tie count for every trial. Without it, the first selected maximum can create an arbitrary impression of parameter recovery or state recovery in underdetermined measurement settings.
+### 4.3 Maximum-likelihood ties and state identifiability
 
-## 5. Threats to validity and limitations
+The maximum-likelihood learner had multiple maximizing candidates in every one of the 500 q=8 trials.
 
-1. **Special-case phase denominator.** The only completed measurement study in the merged run uses q=4, which has the Pauli degeneracy described above.
-2. **Small instance size.** Three qubits and at most two terms are far below settings needed to make claims about asymptotic hardness.
-3. **Small number of independent instances.** Twenty instances are appropriate for a pipeline pilot, not strong generalization claims.
-4. **Exhaustive classical search.** The learner enumerates the full candidate family. Its feasibility depends on the tiny search space and cannot be presented as an efficient attack.
-5. **Classical state-vector simulation.** No quantum hardware, physical state preparation, or experimental measurement device was used.
-6. **No collective measurements.** Only independent-copy product-Pauli measurements are implemented.
-7. **Tie handling in the original run.** The original output does not report the number of maximum-likelihood hypotheses. Recovery values for uninformative settings are therefore enumeration-order dependent.
-8. **Finite parameter family.** The simulator's finite mask/angle parameterization is not by itself a complete reproduction of every distributional detail of the published HPS problem.
-9. **No security conclusion.** Neither success nor failure of this finite classical learner establishes the security or insecurity of HPS.
-10. **No novelty claim.** HPS and its cryptographic motivation are established in prior literature [1]. The current work is an implementation and experimental audit unless a new, independently validated theoretical or empirical result is demonstrated.
+| Strategy | Minimum ties | Median ties | Maximum ties |
+|---|---:|---:|---:|
+| X-only | 16 | 28 | 48 |
+| Y-only | 4 | 583 | 583 |
+| Z-only | 1,079 | 1,079 | 1,079 |
+| XY-balanced | 4 | 26 | 32 |
+| Random local Pauli | 4 | 14 | 29 |
 
-## 6. Follow-up experiment
+The implementation evaluates the projective-state fidelity of every tied maximum-likelihood candidate against the target. This distinguishes parameter ambiguity from state ambiguity:
 
-The research branch configures a generic-q pilot with (n=3,m=2,q=8), 100 independently generated instances, 1,000 training copies and 1,000 held-out copies per strategy, and a candidate cap of 2,000. The canonical family contains
+| Strategy | Trials where every tied maximum-likelihood candidate matches the target state |
+|---|---:|
+| X-only | 42/100 |
+| Y-only | 3/100 |
+| Z-only | 0/100 |
+| XY-balanced | 73/100 |
+| Random local Pauli | 100/100 |
 
-[
-1+inom{7}{1}7+inom{7}{2}7^2=1079
-]
+Random local Pauli had 4–29 tied maximum-likelihood candidates per trial (median 14), but every tied candidate was projectively equivalent to the target state in all 100 trials. Thus, this learner identified the state up to global phase in this finite experiment despite exact canonical-parameter recovery being only 43/100. The mean number of distinct projective candidate classes among the ties was 17.06.
 
-hypotheses, so the configured cap is sufficient for complete enumeration in this cell. The run must still verify `searchComplete` in every trial.
+By contrast, Z-only tied all 1,079 hypotheses in every trial, and its tied candidate set spanned states with target fidelity ranging from zero to one. Its 16% selected-candidate projective recovery is not evidence of state identification; it is merely the fidelity of the first selected representative of a completely uninformative likelihood surface.
 
-The follow-up adds explicit maximum-likelihood tie counting and a regression test for the q=4 Y-only degeneracy. The workflow also writes clean JSON output and validates the result files before artifact upload. These changes are on the research branch and require merge and successful CI execution before they can be cited as completed work.
+X-only and Y-only also exhibited substantial state-level ambiguity. XY-balanced resolved the ambiguity so that every tied candidate matched the target state in 73/100 trials. Random local Pauli did so in all 100 trials.
 
-The next phase should expand q to 16 and 32, test multiple ((n,m)) settings, increase the number of independent instances, and evaluate finite-copy scaling. It should also include identifiability analysis, likelihood-ratio or posterior ambiguity summaries, and confidence intervals computed over independent generated instances. A full paper should not be submitted until these experiments are complete and independently replicated.
+This tie-set result is more informative than selected-candidate recovery alone and is the strongest finding of the current pilot. It remains specific to n=3, m=2, q=8, the stated copy budgets, and the implemented finite hypothesis family.
 
-## 7. Conclusion
+## 5. Discussion
 
-The completed q=4 pilot demonstrates that the simulator, measurement pipeline, and bounded exhaustive learner execute reproducibly. More importantly, the audit shows that the most striking result—perfect X-only projective recovery—is explained by a special algebraic property of q=4. Y-only and Z-only outcomes are uninformative in this regime, and their apparent recovery rates are artifacts of the original maximum-likelihood tie-breaking rule.
+The q=4 control demonstrates why algebraic edge cases must be separated from generic parameter settings. Its deterministic X-basis outcomes and uninformative Y/Z outcomes are consequences of the phase denominator, not evidence of a general measurement advantage.
 
-The correct scientific conclusion is therefore narrow: **measurement restrictions produce different outcomes in the implemented finite simulator, but the current q=4 experiment does not establish generic HPS learnability or a cryptographic attack.** A q=8 study with more independent instances and explicit tie reporting is the necessary next empirical step. The present report is suitable as a transparent preliminary technical report and research record; it is not yet a completed journal or conference submission.
+The q=8 experiment provides a more meaningful comparison. In the tested finite setting, randomized local-Pauli measurement access consistently identified the target projective state across all 100 instances, even though it did not identify a unique canonical parameter tuple. Balanced global X/Y access was second-best under the tie-set criterion. X-only, Y-only, and especially Z-only left substantial state-level ambiguity.
+
+These findings suggest a research direction: characterize which measurement-setting distributions make the hidden state identifiable up to global phase, and how the number of copies required for that identifiability changes with n, m, q, and measurement noise. This is a question about the finite simulator and measurement model as currently implemented. It is not yet a statement about the asymptotic HPS hardness assumption.
+
+## 6. Threats to validity and limitations
+
+1. **Small instance size.** Three qubits and at most two terms are far below settings needed for asymptotic complexity claims.
+2. **Finite number of instances.** One hundred independent instances are a stronger pilot than the original 20, but do not establish broad generalization.
+3. **Exhaustive classical search.** The learner enumerates all 1,079 hypotheses. This is feasible only because the instance is tiny and cannot be presented as an efficient attack.
+4. **Classical state-vector simulation.** No quantum hardware, physical state preparation, or measurement device was used.
+5. **No collective measurements.** Only independent-copy product-Pauli measurements are implemented.
+6. **Finite parameter family.** The simulator's finite mask/angle parameterization is not by itself a complete reproduction of every distributional detail of the published HPS problem.
+7. **Tie-set scope.** The q=8 tie analysis is exact only relative to the enumerated canonical family and configured numerical tie tolerance.
+8. **No security conclusion.** Neither success nor failure of this finite classical learner establishes the security or insecurity of HPS.
+9. **No novelty claim.** HPS and its cryptographic motivation are established in prior literature [1]. The current work is an implementation and experimental study unless a new, independently validated theoretical or empirical result is demonstrated.
+
+## 7. Next research steps
+
+The next phase should:
+
+1. Expand q to 16 and 32 while holding the measurement model and reporting conventions fixed.
+2. Increase n and m gradually while keeping exhaustive-search limits explicit; introduce a different learner when enumeration becomes infeasible.
+3. Vary training and held-out copy budgets to estimate finite-copy state-identification curves.
+4. Add readout noise and basis-selection constraints to test robustness.
+5. Report independent-instance confidence intervals and preserve per-instance seeds, raw counts, code commit, environment, and artifact checksums.
+6. Compare against appropriate published learning and certification methods before claiming novelty.
+7. Seek independent replication and theoretical analysis of the observed tie-set identifiability.
+
+A full cryptography or quantum-information paper should be submitted only if these experiments establish a substantive contribution beyond a direct reimplementation and finite-size audit of known HPS ideas.
+
+## 8. Conclusion
+
+The q=4 control exposed a special Pauli degeneracy and showed why selected-candidate recovery can be misleading when maximum-likelihood ties are not reported. The q=8 follow-up, with 100 independent instances and complete enumeration, found that randomized local-Pauli measurements identified the target state up to global phase across all 100 trials, even though exact canonical-parameter recovery was only 43%. A tie-set audit confirmed that all maximizing candidates represented the target state in those trials. Balanced global X/Y access achieved the same tie-set property in 73/100 trials.
+
+The correct conclusion is narrow but useful: **in this small classical-simulation model, random local-Pauli measurement data were sufficient for projective-state identification at q=8 under the tested copy budget, while other measurement restrictions left more state-level ambiguity.** This does not establish an efficient attack, asymptotic learnability, a new cryptographic primitive, or HPS insecurity. The present work is a reproducible preliminary empirical report and a basis for larger experiments, not yet a complete publication submission.
 
 ## References
 
-[1] J. Bostanci, J. Haferkamp, D. Hangleiter, and A. Poremba, “Efficient Quantum Pseudorandomness from Hamiltonian Phase States,” *20th Conference on the Theory of Quantum Computation, Communication and Cryptography (TQC 2025)*, Leibniz International Proceedings in Informatics, vol. 350, Article 9, pp. 9:1–9:18, 2025. DOI: [10.4230/LIPIcs.TQC.2025.9](https://doi.org/10.4230/LIPIcs.TQC.2025.9). Full version: https://arxiv.org/abs/2410.08073.
+[1] J. Bostanci, J. Haferkamp, D. Hangleiter, and A. Poremba, “Efficient Quantum Pseudorandomness from Hamiltonian Phase States,” *20th Conference on the Theory of Quantum Computation, Communication and Cryptography (TQC 2025)*, Leibniz International Proceedings in Informatics, vol. 350, Article 9, pp. 9:1–9:18, 2025. DOI: https://doi.org/10.4230/LIPIcs.TQC.2025.9. Full version: https://arxiv.org/abs/2410.08073.
 
 ## Reproducibility record
 
 - Repository: https://github.com/Bucksmon/experiment
 - Merged protocol PR: https://github.com/Bucksmon/experiment/pull/10
-- Merged commit: `6762945c2546109cd3893845a3d0a4d999af2496`
-- CI run: https://github.com/Bucksmon/experiment/actions/runs/47537505700
-- Measurement artifact: `hps-product-pauli-measurement-results`
-- Artifact SHA-256: `79977d0713f8465665d9806acd3282e70e7f521476145606c7c2a5efc63db33f`
-- Experiment command: `node scripts/run-hps-measurement-study.js 3 2 4 5000 1000 20261205 20`
-- Runtime: Node.js 22 on GitHub-hosted Ubuntu (CI).
-- All 20 trials report complete enumeration of 211 canonical candidates.
-- The raw JSON artifact is preserved in GitHub Actions; future artifacts should retain clean JSON without command-line banner text.
+- q=4 merged baseline commit: `6762945c2546109cd3893845a3d0a4d999af2496`
+- q=4 CI run #123: https://github.com/Bucksmon/experiment/actions/runs/47537505700
+- q=8 final validation run #129: https://github.com/Bucksmon/experiment/actions/runs/47556042461
+- q=8 final artifact: `hps-q8-100-instance-measurement-study`
+- q=8 artifact SHA-256: `ef64081233327d0357cbe1b217b29de5b4e2286e50e3ecfa363e1dfbc02f98ac`
+- q=8 experiment command: `node scripts/run-hps-measurement-study.js 3 2 8 1000 2000 20261206 100`
+- Runtime: Node.js 22 on GitHub-hosted Ubuntu.
+- q=8 completed searches: 500/500.
+- The raw q=8 JSON artifact is retained in GitHub Actions for 90 days.
