@@ -1,11 +1,12 @@
 {
-  "name": "airshield-optical-security-lab",
-  "version": "0.1.0",
+  "name": "quantum-complexity-cryptography-lab",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Browser-based optical corridor and atmospheric channel research simulator",
+  "description": "Reproducible simulator for exploratory quantum-state inversion and complexity experiments",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "experiment": "node scripts/run-experiment.js"
   },
   "engines": {
     "node": ">=20"
