@@ -38,7 +38,7 @@ jobs:
         run: npm run hps:noise -- 5 3 8 1000 5
       - name: Run hidden-architecture exhaustive HPS baseline
         run: npm run hps:hidden-attack -- 2 1 4 5000 1000 100 20261205
-      - name: Run deterministic experiment smoke test
+      - name: Run HPS product-Pauli measurement comparison\n        run: npm run hps:measurements -- 3 2 4 500 250 20261205\n      - name: Run deterministic experiment smoke test
         run: npm run experiment -- 5 2000
       - name: Run small inversion audit
         run: npm run audit -- 4 4 1000
