@@ -7,7 +7,7 @@ test("hidden-architecture exhaustive baseline recovers a tiny canonical instance
  const instance={n:2,m:1,q:4,architecture:new Uint32Array([1]),angleIndices:new Uint32Array([1])};
  const result=runHiddenHpsExhaustiveAttack(instance,{trainingCopies:30000,evaluationCopies:2000,maxCandidates:100,seed:42});
  assert.equal(result.searchComplete,true);
- assert.equal(result.fullCanonicalHypothesisCount,10);
+ assert.equal(result.fullCanonicalHypothesisCount,"10");
  assert.equal(result.canonicalParameterMatch,true);
  assert.ok(result.verifierFidelity>0.999999);
 });
