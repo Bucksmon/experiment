@@ -32,6 +32,14 @@ jobs:
         run: npm run experiment -- 5 2000
       - name: Run small inversion audit
         run: npm run audit -- 4 4 1000
+      - name: Run extended parameter sweep
+        run: npm run benchmark > benchmark-results.json
+      - name: Upload extended benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantum-inversion-extended-benchmark
+          path: benchmark-results.json
+          retention-days: 30
 
   deploy:
     if: github.ref == 'refs/heads/main'

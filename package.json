@@ -1,13 +1,14 @@
 {
   "name": "quantum-complexity-cryptography-lab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "Reproducible simulator and classical attack audit for exploratory quantum-state inversion research",
+  "description": "Reproducible simulator and attack benchmark for exploratory quantum-state inversion research",
   "scripts": {
     "test": "node --test",
     "experiment": "node scripts/run-experiment.js",
-    "audit": "node scripts/run-audit.js"
+    "audit": "node scripts/run-audit.js",
+    "benchmark": "node scripts/run-extended-benchmark.js"
   },
   "engines": { "node": ">=20" },
   "license": "MIT"
