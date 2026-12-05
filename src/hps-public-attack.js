@@ -118,6 +118,11 @@ export function runPublicHpsAngleRecovery(instance, options = {}) {
   const { n, m, q, angleIndices } = instance;
   const copiesPerBasis = options.copiesPerBasis ?? 2000;
   const seed = options.seed ?? 424242;
+  const readoutFlipX = options.readoutFlipX ?? 0;
+  const readoutFlipY = options.readoutFlipY ?? 0;
+  for (const [name, value] of [["readoutFlipX", readoutFlipX], ["readoutFlipY", readoutFlipY]]) {
+    if (!Number.isFinite(value) || value < 0 || value > 0.5) throw new RangeError(`${name} must be in [0, 0.5]`);
+  }
   if (!Number.isSafeInteger(copiesPerBasis) || copiesPerBasis < 2) {
     throw new RangeError("copiesPerBasis must be an integer >= 2");
   }
@@ -129,8 +134,8 @@ export function runPublicHpsAngleRecovery(instance, options = {}) {
   const xSums = new Float64Array(m);
   const ySums = new Float64Array(m);
   const thetaTrue = Array.from(angleIndices, k => (2 * Math.PI * k) / q);
-  const xProbabilities = thetaTrue.map(theta => (1 + Math.cos(2 * theta)) / 2);
-  const yProbabilities = thetaTrue.map(theta => (1 - Math.sin(2 * theta)) / 2);
+  const xProbabilities = thetaTrue.map(theta => (1 + (1 - 2 * readoutFlipX) * Math.cos(2 * theta)) / 2);
+  const yProbabilities = thetaTrue.map(theta => (1 + (1 - 2 * readoutFlipY) * (-Math.sin(2 * theta))) / 2);
   for (let shot = 0; shot < copiesPerBasis; shot++) {
     for (let j = 0; j < m; j++) xSums[j] += samplePlus(xProbabilities[j], random);
     for (let j = 0; j < m; j++) ySums[j] += samplePlus(yProbabilities[j], random);
@@ -158,6 +163,8 @@ export function runPublicHpsAngleRecovery(instance, options = {}) {
   return {
     model: "public architecture; full row rank; m <= n; separable X/Y measurements; no state-vector access",
     copiesPerBasis,
+    readoutFlipX,
+    readoutFlipY,
     totalQuantumCopies: 2 * copiesPerBasis,
     transformVerified: true,
     transformedArchitecture: Array.from(transform.transformedArchitecture),
