@@ -105,11 +105,14 @@ export function simulateWaterSlab({
   const scatterProbability = extinction > 0 ? scatteringM1 / extinction : 0;
   const acceptedCosine = Math.cos(maxEveAngleDeg * Math.PI / 180);
   let escapedOuter = 0, captured = 0, returnedInner = 0, absorbed = 0;
-  let scatteringEvents = 0, totalPathM = 0;
+  let scatteringEvents = 0, totalPathM = 0, entryReflections = 0, incidentAngleTotal = 0;
 
   for (let p = 0; p < photonPackets; p++) {
-    if (random() >= entry.transmission) { returnedInner++; continue; }
-    let x = 1e-12, mu = 1, alive = true, steps = 0;
+    const incident = clamp(incidentAngleDeg + (random() * 2 - 1) * incidentAngleSpreadDeg, 0, 89);
+    incidentAngleTotal += incident;
+    const entry = fresnelUnpolarized(WATER_MODEL.nAir, WATER_MODEL.nWater, Math.cos(incident * Math.PI / 180));
+    if (random() < entry.reflectance) { returnedInner++; entryReflections++; continue; }
+    let x = 1e-12, mu = entry.cosTransmitted, alive = true, steps = 0;
     while (alive && steps++ < 10000) {
       if (extinction > 0) {
         const freePath = -Math.log(Math.max(random(), 1e-15)) / extinction;
@@ -144,7 +147,6 @@ export function simulateWaterSlab({
           x = d - 1e-12;
         } else {
           escapedOuter++;
-          const sinTransmitted = Math.sqrt(Math.max(0, 1 - boundary.cosTransmitted ** 2));
           const angleCosine = boundary.cosTransmitted;
           if (angleCosine >= acceptedCosine) captured++;
           alive = false;
@@ -174,7 +176,9 @@ export function simulateWaterSlab({
     captureStandardError: standardError,
     meanPathM: totalPathM / photonPackets,
     meanScatterEvents: scatteringEvents / photonPackets,
-    entryTransmission: entry.transmission,
+    entryTransmission: 1 - entryReflections / photonPackets,
+    meanIncidentAngleDeg: incidentAngleTotal / photonPackets,
+    incidentAngleDeg, incidentAngleSpreadDeg,
     anisotropyG
   };
 }
