@@ -49,17 +49,28 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
   const maxCandidates=options.maxCandidates??100000;
   const seed=options.seed??20261205;
   const strategy=options.strategy??"x-only";
+  const tieTolerance=options.tieTolerance??1e-10;
   for(const [name,v,min] of [["trainingCopies",trainingCopies,1],["evaluationCopies",evaluationCopies,1],["maxCandidates",maxCandidates,1],["seed",seed,0]]){
     if(!Number.isSafeInteger(v)||v<min||(name==="seed"&&v>0xffffffff))throw new RangeError(name+" is invalid");
   }
+  if(!Number.isFinite(tieTolerance)||tieTolerance<0)throw new RangeError("tieTolerance must be a finite nonnegative number");
   const training=collectHpsMeasurementData(instance,trainingCopies,strategy,seed);
   const evaluation=collectHpsMeasurementData(instance,evaluationCopies,strategy,(seed^0x9e3779b9)>>>0);
-  let best=null, candidatesTested=0;
+  let best=null, candidatesTested=0, maximumLikelihoodTieCount=0;
   for(const candidate of canonicalCandidates(n,m,q,maxCandidates)){
     const score=scoreHpsMeasurementData(candidate,training).logLikelihood;
     candidatesTested++;
-    if(!best||score>best.trainingLogLikelihood){
+    if(!best){
       best={candidate,trainingLogLikelihood:score};
+      maximumLikelihoodTieCount=1;
+      continue;
+    }
+    const tolerance=tieTolerance*Math.max(1,Math.abs(score),Math.abs(best.trainingLogLikelihood));
+    if(score>best.trainingLogLikelihood+tolerance){
+      best={candidate,trainingLogLikelihood:score};
+      maximumLikelihoodTieCount=1;
+    }else if(Math.abs(score-best.trainingLogLikelihood)<=tolerance){
+      maximumLikelihoodTieCount++;
     }
   }
   const fullCount=sumCanonicalCount(n,m,q);
@@ -79,6 +90,9 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     n,m,q,trainingCopies,evaluationCopies,totalCopies:trainingCopies+evaluationCopies,
     candidatesTested,searchComplete,fullCanonicalHypothesisCount:fullCount.toString(),
     candidateLimit:maxCandidates,
+    maximumLikelihoodTieCount,
+    uniqueMaximumLikelihood:maximumLikelihoodTieCount===1,
+    tieTolerance,
     recoveredArchitecture:best?Array.from(best.candidate.architecture):null,
     recoveredAngleIndices:best?Array.from(best.candidate.angleIndices):null,
     canonicalParameterMatch:Boolean(canonicalParameterMatch),
@@ -86,9 +100,9 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     verifierFidelity,
     trainingLogLikelihood:best?.trainingLogLikelihood??null,
     heldOutLogLikelihood:evaluationLogLikelihood,
-      heldOutAverageNegativeLogLikelihood:best?-evaluationLogLikelihood/evaluationCopies:null,
+    heldOutAverageNegativeLogLikelihood:best?-evaluationLogLikelihood/evaluationCopies:null,
     elapsedMilliseconds:performance.now()-startedAt,
-    caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier."
+    caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier. When maximumLikelihoodTieCount exceeds one, the reported selected-candidate recovery metrics depend on deterministic enumeration order and must not be interpreted as unique identification."
   };
 }
 
