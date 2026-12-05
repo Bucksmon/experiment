@@ -25,7 +25,7 @@ test("hidden attack validates sample and candidate budgets",()=>{
  assert.throws(()=>runHiddenHpsExhaustiveAttack(instance,{maxCandidates:0}),RangeError);
 });
 
-test("uninformative q=4 Y-only observations expose all ML ties",()=>{
+test("uninformative q=4 Y-only observations expose state-level ambiguity",()=>{
  const instance=generateHpsInstance({n:3,m:2,q:4,seed:20261205});
  const result=runHiddenHpsExhaustiveAttack(instance,{
   trainingCopies:500,evaluationCopies:500,maxCandidates:1000,seed:77,strategy:"y-only"
@@ -34,4 +34,18 @@ test("uninformative q=4 Y-only observations expose all ML ties",()=>{
  assert.equal(result.fullCanonicalHypothesisCount,"211");
  assert.equal(result.maximumLikelihoodTieCount,211);
  assert.equal(result.uniqueMaximumLikelihood,false);
+ assert.equal(result.maximumLikelihoodTieProjectiveClassCount,211);
+ assert.equal(result.maximumLikelihoodTieFidelityMin,0);
+ assert.equal(result.maximumLikelihoodTieFidelityMax,1);
+ assert.equal(result.allMaximumLikelihoodTiesMatchTargetState,false);
+});
+
+test("random local Pauli may leave parameter ties while identifying the state",()=>{
+ const instance=generateHpsInstance({n:3,m:2,q:8,seed:20261206});
+ const result=runHiddenHpsExhaustiveAttack(instance,{
+  trainingCopies:1000,evaluationCopies:1000,maxCandidates:2000,seed:20680123,strategy:"random-local-pauli"
+ });
+ assert.equal(result.searchComplete,true);
+ assert.ok(result.maximumLikelihoodTieCount>1);
+ assert.equal(result.allMaximumLikelihoodTiesMatchTargetState,true);
 });
