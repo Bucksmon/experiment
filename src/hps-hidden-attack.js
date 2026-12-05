@@ -1,7 +1,7 @@
 // Small-instance hidden-architecture HPS maximum-likelihood baseline.
 // The learner receives only classical product-Pauli outcome counts from independent copies.
 // Enumeration is deliberately exponential and is not an efficient attack.
-import { validateHpsInstance, hpsFidelity, canonicalizeHpsInstance } from "./hps.js";
+import { validateHpsInstance, hpsFidelity, canonicalizeHpsInstance, hpsProjectiveKey } from "./hps.js";
 import { collectHpsMeasurementData, scoreHpsMeasurementData } from "./hps-measurements.js";
 
 function* canonicalCandidates(n,m,q,maxCandidates) {
@@ -49,17 +49,41 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
   const maxCandidates=options.maxCandidates??100000;
   const seed=options.seed??20261205;
   const strategy=options.strategy??"x-only";
+  const tieTolerance=options.tieTolerance??1e-10;
   for(const [name,v,min] of [["trainingCopies",trainingCopies,1],["evaluationCopies",evaluationCopies,1],["maxCandidates",maxCandidates,1],["seed",seed,0]]){
     if(!Number.isSafeInteger(v)||v<min||(name==="seed"&&v>0xffffffff))throw new RangeError(name+" is invalid");
   }
+  if(!Number.isFinite(tieTolerance)||tieTolerance<0)throw new RangeError("tieTolerance must be a finite nonnegative number");
   const training=collectHpsMeasurementData(instance,trainingCopies,strategy,seed);
   const evaluation=collectHpsMeasurementData(instance,evaluationCopies,strategy,(seed^0x9e3779b9)>>>0);
-  let best=null, candidatesTested=0;
+  let best=null, candidatesTested=0, maximumLikelihoodTieCount=0;
+  let maximumLikelihoodTieFidelityMin=Infinity, maximumLikelihoodTieFidelityMax=-Infinity;
+  const maximumLikelihoodTieProjectiveKeys=new Set();
   for(const candidate of canonicalCandidates(n,m,q,maxCandidates)){
     const score=scoreHpsMeasurementData(candidate,training).logLikelihood;
     candidatesTested++;
-    if(!best||score>best.trainingLogLikelihood){
+    let isNewBest=false, isTie=false;
+    if(!best){
+      isNewBest=true;
+    }else{
+      const tolerance=tieTolerance*Math.max(1,Math.abs(score),Math.abs(best.trainingLogLikelihood));
+      if(score>best.trainingLogLikelihood+tolerance)isNewBest=true;
+      else if(Math.abs(score-best.trainingLogLikelihood)<=tolerance)isTie=true;
+    }
+    if(isNewBest){
       best={candidate,trainingLogLikelihood:score};
+      maximumLikelihoodTieCount=0;
+      maximumLikelihoodTieFidelityMin=Infinity;
+      maximumLikelihoodTieFidelityMax=-Infinity;
+      maximumLikelihoodTieProjectiveKeys.clear();
+      isTie=true;
+    }
+    if(isTie){
+      maximumLikelihoodTieCount++;
+      const fidelity=hpsFidelity(instance,candidate);
+      maximumLikelihoodTieFidelityMin=Math.min(maximumLikelihoodTieFidelityMin,fidelity);
+      maximumLikelihoodTieFidelityMax=Math.max(maximumLikelihoodTieFidelityMax,fidelity);
+      maximumLikelihoodTieProjectiveKeys.add(hpsProjectiveKey(candidate));
     }
   }
   const fullCount=sumCanonicalCount(n,m,q);
@@ -79,6 +103,13 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     n,m,q,trainingCopies,evaluationCopies,totalCopies:trainingCopies+evaluationCopies,
     candidatesTested,searchComplete,fullCanonicalHypothesisCount:fullCount.toString(),
     candidateLimit:maxCandidates,
+    maximumLikelihoodTieCount,
+    uniqueMaximumLikelihood:maximumLikelihoodTieCount===1,
+    tieTolerance,
+    maximumLikelihoodTieProjectiveClassCount:maximumLikelihoodTieProjectiveKeys.size,
+    maximumLikelihoodTieFidelityMin:Number.isFinite(maximumLikelihoodTieFidelityMin)?maximumLikelihoodTieFidelityMin:null,
+    maximumLikelihoodTieFidelityMax:Number.isFinite(maximumLikelihoodTieFidelityMax)?maximumLikelihoodTieFidelityMax:null,
+    allMaximumLikelihoodTiesMatchTargetState:maximumLikelihoodTieFidelityMin>1-1e-10,
     recoveredArchitecture:best?Array.from(best.candidate.architecture):null,
     recoveredAngleIndices:best?Array.from(best.candidate.angleIndices):null,
     canonicalParameterMatch:Boolean(canonicalParameterMatch),
@@ -86,9 +117,9 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     verifierFidelity,
     trainingLogLikelihood:best?.trainingLogLikelihood??null,
     heldOutLogLikelihood:evaluationLogLikelihood,
-      heldOutAverageNegativeLogLikelihood:best?-evaluationLogLikelihood/evaluationCopies:null,
+    heldOutAverageNegativeLogLikelihood:best?-evaluationLogLikelihood/evaluationCopies:null,
     elapsedMilliseconds:performance.now()-startedAt,
-    caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier."
+    caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier. When maximumLikelihoodTieCount exceeds one, selected-candidate recovery alone does not establish unique parameter identification. The fidelity range over all tied candidates is reported to distinguish harmless parameter aliases from state-level ambiguity."
   };
 }
 

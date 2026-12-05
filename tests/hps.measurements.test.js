@@ -63,3 +63,15 @@ test("single-qubit X and Y probabilities match analytic HPS phase expectations",
  close(y[0],0); close(y[1],1);
  close(z[0],0.5); close(z[1],0.5);
 });
+
+test("q=4 HPS instances are deterministic in the global X basis",()=>{
+ // At q=4, each diagonal parity phase is, up to a global phase,
+ // either identity or a Pauli Z-string. Applied to |+>^n, the state
+ // is therefore a product eigenstate of the global X measurement.
+ for(let seed=0;seed<32;seed++){
+  const instance=generateHpsInstance({n:3,m:4,q:4,seed});
+  const probabilities=hpsXBasisProbabilities(instance);
+  close([...probabilities].reduce((sum,value)=>sum+value,0),1);
+  assert.ok(Math.max(...probabilities)>1-1e-10, "expected one deterministic X-basis outcome for seed "+seed);
+ }
+});
