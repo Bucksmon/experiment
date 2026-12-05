@@ -26,7 +26,31 @@ Run the public-architecture angle-recovery baseline (n, m, q, copies per basis, 
 npm run hps:public-attack -- 8 4 16 5000 20261205
 ```
 
-This is a classical Monte Carlo simulation of separable X/Y measurement records after the public CNOT-coordinate reduction. It is not a quantum hardware experiment or a test of the hidden-architecture assumption.\n\nRun the readout-noise sensitivity study (n, m, q, copies per basis, Monte Carlo repeats):\n\n```bash\nnpm run hps:noise -- 8 4 16 5000 30\n```\n\nThe study compares balanced and basis-imbalanced classical readout flips. See [the protocol and limitations](paper/HPS_READOUT_NOISE_PROTOCOL.md).\n\nRun the bounded hidden-architecture exhaustive likelihood baseline (n, m, q, training copies, held-out copies, candidate cap, seed):\n\n```bash\nnpm run hps:hidden-attack -- 2 1 4 20000 5000 100000 20261205\n```\n\nThis is an exponential small-instance baseline using X-basis measurement counts only. See [the threat model and search-space definition](paper/HPS_HIDDEN_ARCHITECTURE_BASELINE.md).
+This is a classical Monte Carlo simulation of separable X/Y measurement records after the public CNOT-coordinate reduction. It is not a quantum hardware experiment or a test of the hidden-architecture assumption.
+
+Run the readout-noise sensitivity study (n, m, q, copies per basis, Monte Carlo repeats):
+
+```bash
+npm run hps:noise -- 8 4 16 5000 30
+```
+
+The study compares balanced and basis-imbalanced classical readout flips. See [the protocol and limitations](paper/HPS_READOUT_NOISE_PROTOCOL.md).
+
+Run the bounded hidden-architecture exhaustive likelihood baseline (n, m, q, training copies, held-out copies, candidate cap, seed):
+
+```bash
+npm run hps:hidden-attack -- 2 1 4 20000 5000 100000 20261205
+```
+
+This is an exponential small-instance baseline. See [the threat model and search-space definition](paper/HPS_HIDDEN_ARCHITECTURE_BASELINE.md).
+
+Compare X, Y, Z, balanced XY and random local-Pauli measurements at matched copy budgets:
+
+```bash
+npm run hps:measurements -- 3 2 4 5000 1000 20261205
+```
+
+See [the product-Pauli measurement protocol](paper/HPS_PRODUCT_PAULI_MEASUREMENT_STUDY.md).
 
 Run the HPS simulator with explicit parameters:
 
