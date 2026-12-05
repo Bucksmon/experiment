@@ -25,3 +25,20 @@ The audit checks implementation consistency only. It does not simulate a quantum
 The TQC 2025 paper defines the phase grid using k in {0,...,q-1}. Its Corollary 6 gives an approximate state t-design with error epsilon + O(t^2/2^n), following the diagonal-unitary design bound m >= 2t(2nt + log(1/epsilon)) and q > 2t. The implementation's parameter check reports the sufficient diagonal-design conditions; it must not be presented as the full finite-size state-design error.
 
 Reference: Bostanci et al., Efficient Quantum Pseudorandomness from Hamiltonian Phase States, TQC 2025. https://doi.org/10.4230/LIPIcs.TQC.2025.9
+
+## Expanded automated test campaign
+
+The separate property/adversarial suite adds:
+
+- 40 deterministic dimension/seed combinations checking state normalization, X-basis normalization and self-fidelity.
+- 8 row-permutation invariance cases.
+- 8 canonicalization idempotence and projective-equivalence cases.
+- 8 exact computational-basis uniformity cases.
+- Fidelity symmetry and dimension-mismatch checks.
+- Basis-index, seed, dimension, typed-array and instance-validation boundary checks.
+- Sampler edge cases for zero-probability bins, draws near one, invalid RNG outputs, invalid probability vectors and invalid shot counts.
+- A 100,000-shot seeded frequency sanity check for a known two-outcome distribution.
+- Design-bound threshold and invalid-parameter checks.
+- Phase-index modular arithmetic checks across multiple q values.
+
+The CI audit now evaluates 100 deterministic seeds per each of eight configurations (800 generated instances). This is still a classical correctness campaign, not a quantum security experiment. Statistical sampler checks are regression checks with fixed seeds and tolerances.

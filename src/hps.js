@@ -141,10 +141,11 @@ export function sampleHpsXMeasurements(probabilities, shots, random = Math.rando
   const counts = new Uint32Array(probabilities.length);
   for (let shot = 0; shot < shots; shot++) {
     const x = random();
+    if (!Number.isFinite(x) || x < 0 || x >= 1) throw new RangeError("random source must return values in [0, 1)");
     let lo = 0, hi = cumulative.length - 1;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
-      if (x <= cumulative[mid]) hi = mid;
+      if (x < cumulative[mid]) hi = mid;
       else lo = mid + 1;
     }
     counts[lo]++;
