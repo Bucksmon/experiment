@@ -41,15 +41,18 @@ jobs:
       - name: Run hidden-architecture exhaustive HPS baseline
         run: npm run hps:hidden-attack -- 2 1 4 5000 1000 100 20261205
       - name: Run q=4 HPS special-case control
-        run: npm run hps:measurements -- 3 2 4 5000 1000 20261205 20 > hps-q4-control.json
+        run: node scripts/run-hps-measurement-study.js 3 2 4 5000 1000 20261205 20 > hps-q4-control.json
       - name: Run generic-q HPS measurement comparison
-        run: npm run hps:measurements -- 3 2 8 1000 2000 20261206 100 > hps-q8-measurement-results.json
+        run: node scripts/run-hps-measurement-study.js 3 2 8 1000 2000 20261206 100 > hps-q8-measurement-results.json
       - name: Run deterministic experiment smoke test
         run: npm run experiment -- 5 2000
       - name: Run small inversion audit
         run: npm run audit -- 4 4 1000
       - name: Run extended parameter sweep
         run: npm run benchmark > benchmark-results.json
+      - name: Validate machine-readable HPS result artifacts
+        run: |
+          node -e "for (const f of ['hps-q4-control.json','hps-q8-measurement-results.json']) { const d=JSON.parse(require('fs').readFileSync(f,'utf8')); if (!d.summaries || !d.trialResults) throw new Error('invalid HPS result artifact: '+f); }"
       - name: Upload HPS q=4 control results
         uses: actions/upload-artifact@v4
         with:
