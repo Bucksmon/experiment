@@ -41,8 +41,11 @@ function drawChart(results) {
   results.forEach((r,i)=>{const x=55+i*(w-90)/Math.max(1,results.length-1),y=h-20-(r.evePowerFraction/max)*(h-45);i?ctx.lineTo(x,y):ctx.moveTo(x,y);ctx.fillStyle="#68e4ed";ctx.fillRect(x-3,y-3,6,6);});
   ctx.stroke();ctx.fillStyle="#91a4bc";ctx.fillText("Jacket thickness increases →",w-230,h-5);
 }
+function renderMetrics(result) {
+}
 function run() {
   const c=config(), result=simulateWaterSecurity({...c,design:"jacket"});
+  renderMetrics(result);
   $("bob-power").textContent=pct(result.bobPowerFraction);
   $("eve-power").textContent=pct(result.evePowerFraction);
   $("bob-ber").textContent=pct(result.bobBer);
@@ -54,21 +57,27 @@ function run() {
 function compare() {
   const results=runWaterComparison({...config(),photonPackets:2500});
   renderRows(results);
+  renderMetrics(results[1]);
   $("interpretation").textContent="Geometry comparison completed with 2,500 photon packets per design. Compare Bob and Eve estimates; these are model outputs, not measurements.";
 }
 function sweep() {
   const c=config();
   const results=runThicknessSweep({...c,photonPackets:2500},[0.2,0.5,1,2,5,10,15,20]);
   drawChart(results);
-  $("comparison").innerHTML=results.map(r=>"<tr><td>"+r.thicknessMm.toFixed(1)+" mm jacket</td><td>"+pct(r.bobPowerFraction)+"</td><td>"+pct(r.evePowerFraction)+"</td><td>"+pct(r.bobBer)+"</td><td>"+pct(r.eveBer)+"</td></tr>").join("");
+  renderRows(results);
   $("interpretation").textContent="Thickness sweep completed. Compare Eve's power across the rows. With clear-water coefficients and millimetre-scale thickness, Beer–Lambert attenuation is expected to be very small. A larger effect under highly turbid settings must be weighed against scattering and practical reliability.";
 }
 for(const id of Object.keys(defaults)) $(id).addEventListener("input",()=>{sync();});
-$("run").addEventListener("click",()=>{const result=run();drawChart(runThicknessSweep(config()));});
+$("run").addEventListener("click",()=>{try{const result=run();renderRows([result]);drawChart(runThicknessSweep({...config(),photonPackets:1500}));}catch(error){$("interpretation").textContent="Simulation error: "+error.message;}});
 $("sweep").addEventListener("click",sweep);
 $("compare").addEventListener("click",compare);
 for(const [id,value] of Object.entries(defaults)) $(id).value=value;
 sync();
-const initialResult=run();
-renderRows([initialResult]);
-drawChart([initialResult]);
+try {
+  const initialResult=run();
+  renderRows([initialResult]);
+  drawChart(runThicknessSweep({...config(),photonPackets:1000}));
+} catch (error) {
+  $("interpretation").textContent="The experiment could not start: "+error.message;
+  $("assumptions").textContent="Check the browser console for technical details.";
+}
