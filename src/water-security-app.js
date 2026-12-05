@@ -1,11 +1,13 @@
 import { runWaterComparison, runThicknessSweep, simulateWaterSecurity } from "./water-security.js";
 const $ = id => document.getElementById(id);
-const defaults = { thickness:2, absorption:0.05, scattering:0.1, leak:2, end:1, offset:4, aperture:10, noise:0.06, bits:12000 };
+const defaults = { thickness:2, incidence:0, spread:0, absorption:0.05, scattering:0.1, leak:2, end:1, offset:4, aperture:10, noise:0.06, bits:12000 };
 function config() {
   return {
     thicknessMm:+$("thickness").value,
     absorptionM1:+$("absorption").value,
     scatteringM1:+$("scattering").value,
+    incidentAngleDeg:+$("incidence").value,
+    incidentAngleSpreadDeg:+$("spread").value,
     sideLeakageFraction:+$("leak").value/100,
     endAccessFraction:+$("end").value/100,
     eveOffsetM:+$("offset").value/100,
@@ -18,7 +20,7 @@ function config() {
 function sync() {
   const formats = {
     thickness:v=>v.toFixed(1)+" mm", absorption:v=>v.toFixed(2)+" m⁻¹",
-    scattering:v=>v.toFixed(1)+" m⁻¹", leak:v=>v.toFixed(1)+"%",
+    scattering:v=>v.toFixed(1)+" m⁻¹", incidence:v=>v.toFixed(0)+"°", spread:v=>v.toFixed(0)+"°", leak:v=>v.toFixed(1)+"%",
     end:v=>v.toFixed(1)+"%", offset:v=>v.toFixed(1)+" cm",
     aperture:v=>v.toFixed(0)+" mm", noise:v=>v.toFixed(2)
   };
@@ -46,7 +48,7 @@ function run() {
   $("eve-ber").textContent=pct(result.eveBer);
   $("interpretation").textContent="Bob decodes with "+pct(result.bobBer)+" bit error; Eve decodes with "+pct(result.eveBer)+". The water layer's calculated ballistic transmission is "+pct(result.water.ballistic)+". The jacket does not attenuate the axial air-core beam in this model; it only affects the assumed side-leakage path. Exposed-end access bypasses it.";
   renderRows(runWaterComparison(c));
-  $("assumptions").textContent="Water extinction coefficient: "+result.water.extinctionM1.toFixed(3)+" m⁻¹. Ballistic transmission through the selected layer: "+result.water.ballistic.toFixed(6)+". Scattered-light collection term: "+result.water.collectedScatter.toFixed(6)+". Interface-pair transmission: "+result.water.interfaceTransmission.toFixed(4)+". Eve/Bob received-power ratio: "+(result.eveToBobPowerRatio??0).toFixed(6)+".";
+  $("assumptions").textContent="Analytical Beer–Lambert ballistic transmission: "+result.water.ballistic.toFixed(6)+". Monte Carlo outer-boundary transmission: "+(result.transport.outerTransmittedFraction*100).toFixed(3)+"% ± "+(1.96*result.transport.captureStandardError*100).toFixed(3)+"% (95% approximate interval for Eve capture). Eve angularly accepted fraction: "+(result.transport.eveCapturedFraction*100).toFixed(3)+"%. Returned toward air core: "+(result.transport.returnedToCoreFraction*100).toFixed(3)+"%. Absorbed: "+(result.transport.absorbedFraction*100).toFixed(3)+"%. Mean scattering events per launched packet: "+result.transport.meanScatterEvents.toFixed(2)+". This slab is a planar approximation, not a cylindrical wave solver."
   return result;
 }
 function sweep() {

@@ -53,3 +53,56 @@ test("comparison returns all three geometries", () => {
   const result = runWaterComparison({ bits: 1000 });
   assert.deepEqual(result.map(x => x.design), ["baseline", "jacket", "watercore"]);
 });
+
+import { simulateWaterSlab } from "../src/water-security.js";
+
+test("Monte Carlo slab is reproducible and conserves photon packet outcomes", () => {
+  const a = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 2, photonPackets: 12000, seed: 42 });
+  const b = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 2, photonPackets: 12000, seed: 42 });
+  assert.deepEqual(a, b);
+  const total = a.outerTransmittedFraction + a.returnedToCoreFraction + a.absorbedFraction;
+  assert.ok(Math.abs(total - 1) < 1e-9);
+  assert.ok(a.eveCapturedFraction <= a.outerTransmittedFraction);
+});
+
+test("clear, non-scattering water approaches Fresnel-limited transmission", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, seed: 8 });
+  assert.ok(Math.abs(result.outerTransmittedFraction - (0.98 * 0.98)) < 0.015);
+});
+
+test("narrower Eve angular acceptance cannot increase captured power", () => {
+  const wide = simulateWaterSlab({ thicknessMm: 4, absorptionM1: 0.1, scatteringM1: 30, photonPackets: 30000, maxEveAngleDeg: 80, seed: 99 });
+  const narrow = simulateWaterSlab({ thicknessMm: 4, absorptionM1: 0.1, scatteringM1: 30, photonPackets: 30000, maxEveAngleDeg: 10, seed: 99 });
+  assert.ok(narrow.eveCapturedFraction <= wide.eveCapturedFraction);
+});
+
+test("absorption reduces total outer transmission under matched conditions", () => {
+  const clear = simulateWaterSlab({ thicknessMm: 10, absorptionM1: 0, scatteringM1: 20, photonPackets: 30000, maxEveAngleDeg: 90, seed: 12 });
+  const absorbing = simulateWaterSlab({ thicknessMm: 10, absorptionM1: 80, scatteringM1: 20, photonPackets: 30000, maxEveAngleDeg: 90, seed: 12 });
+  assert.ok(absorbing.outerTransmittedFraction < clear.outerTransmittedFraction);
+});
+
+test("slab rejects non-finite physical inputs", () => {
+  assert.throws(() => simulateWaterSlab({ thicknessMm: NaN }), RangeError);
+  assert.throws(() => simulateWaterSlab({ thicknessMm: 2, absorptionM1: Infinity }), RangeError);
+});
+
+test("zero-scattering, zero-absorption slab remains deterministic and lossless apart from Fresnel reflection", () => {
+  const result = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 12000, maxEveAngleDeg: 90, seed: 123 });
+  assert.equal(result.absorbedFraction, 0);
+  assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction - 1) < 1e-9);
+  assert.ok(result.outerTransmittedFraction > 0.95);
+});
+
+test("oblique unscattered rays use angle-dependent Fresnel losses", () => {
+  const normal = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, incidentAngleDeg: 0, seed: 18 });
+  const oblique = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, incidentAngleDeg: 60, seed: 18 });
+  assert.ok(oblique.outerTransmittedFraction < normal.outerTransmittedFraction);
+  assert.equal(oblique.meanIncidentAngleDeg, 60);
+});
+
+test("incident angle distribution is bounded and reproducible", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, photonPackets: 1000, incidentAngleDeg: 30, incidentAngleSpreadDeg: 10, seed: 44 });
+  assert.ok(result.meanIncidentAngleDeg >= 20 && result.meanIncidentAngleDeg <= 40);
+  assert.equal(result.meanIncidentAngleDeg, simulateWaterSlab({ thicknessMm: 2, photonPackets: 1000, incidentAngleDeg: 30, incidentAngleSpreadDeg: 10, seed: 44 }).meanIncidentAngleDeg);
+});

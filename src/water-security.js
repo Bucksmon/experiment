@@ -53,6 +53,136 @@ export function waterLayerTransmission({
   };
 }
 
+
+function fresnelUnpolarized(n1, n2, cosIncident) {
+  const ci = clamp(Math.abs(cosIncident), 0, 1);
+  const sinT2 = (n1 / n2) ** 2 * (1 - ci * ci);
+  if (sinT2 >= 1) return { reflectance: 1, cosTransmitted: 0, totalInternalReflection: true };
+  const ct = Math.sqrt(1 - sinT2);
+  const rs = ((n1 * ci - n2 * ct) / (n1 * ci + n2 * ct)) ** 2;
+  const rp = ((n1 * ct - n2 * ci) / (n1 * ct + n2 * ci)) ** 2;
+  return { reflectance: (rs + rp) / 2, cosTransmitted: ct, totalInternalReflection: false };
+}
+
+function sampleHenyeyGreenstein(random, g) {
+  const u = random();
+  if (Math.abs(g) < 1e-8) return 2 * u - 1;
+  const q = (1 - g * g) / (1 - g + 2 * g * u);
+  return clamp((1 + g * g - q * q) / (2 * g), -1, 1);
+}
+
+/**
+ * Analog Monte Carlo transport through a planar water jacket.
+ * Photon packets enter from air, undergo absorption or HG scattering,
+ * and may Fresnel-reflect or refract at either boundary. The receiver
+ * accepts only transmitted rays inside maxEveAngleDeg of the outward normal.
+ * This is a 1-D slab transport model, not cylindrical full-wave optics.
+ */
+export function simulateWaterSlab({
+  thicknessMm,
+  absorptionM1 = WATER_MODEL.defaultAbsorptionM1,
+  scatteringM1 = WATER_MODEL.defaultScatteringM1,
+  anisotropyG = 0,
+  photonPackets = 20000,
+  maxEveAngleDeg = 35,
+  incidentAngleDeg = 0,
+  incidentAngleSpreadDeg = 0,
+  seed = 20261205
+}) {
+  if (![thicknessMm, absorptionM1, scatteringM1, anisotropyG, maxEveAngleDeg, incidentAngleDeg, incidentAngleSpreadDeg].every(Number.isFinite) ||
+      !(thicknessMm > 0) || absorptionM1 < 0 || scatteringM1 < 0 ||
+      !Number.isInteger(photonPackets) || photonPackets < 100 ||
+      anisotropyG < -0.95 || anisotropyG > 0.95 ||
+      maxEveAngleDeg < 0 || maxEveAngleDeg > 90 ||
+      incidentAngleDeg < 0 || incidentAngleDeg > 85 ||
+      incidentAngleSpreadDeg < 0 || incidentAngleSpreadDeg > 20 ||
+      incidentAngleDeg + incidentAngleSpreadDeg > 89) {
+    throw new RangeError("Invalid slab transport parameters.");
+  }
+  const random = mulberry32(seed);
+  const d = thicknessMm / 1000;
+  const extinction = absorptionM1 + scatteringM1;
+  const scatterProbability = extinction > 0 ? scatteringM1 / extinction : 0;
+  const acceptedCosine = Math.cos(maxEveAngleDeg * Math.PI / 180);
+  let escapedOuter = 0, captured = 0, returnedInner = 0, absorbed = 0;
+  let scatteringEvents = 0, totalPathM = 0, entryReflections = 0, incidentAngleTotal = 0;
+
+  for (let p = 0; p < photonPackets; p++) {
+    const incident = clamp(incidentAngleDeg + (random() * 2 - 1) * incidentAngleSpreadDeg, 0, 89);
+    incidentAngleTotal += incident;
+    const entry = fresnelUnpolarized(WATER_MODEL.nAir, WATER_MODEL.nWater, Math.cos(incident * Math.PI / 180));
+    if (random() < entry.reflectance) { returnedInner++; entryReflections++; continue; }
+    let x = 1e-12, mu = entry.cosTransmitted, alive = true, steps = 0;
+    while (alive && steps++ < 10000) {
+      if (extinction > 0) {
+        const freePath = -Math.log(Math.max(random(), 1e-15)) / extinction;
+        const boundaryDistance = Math.abs(mu) < 1e-12 ? Infinity : (mu > 0 ? (d - x) / mu : -x / mu);
+        if (freePath < boundaryDistance) {
+          x += mu * freePath;
+          totalPathM += freePath;
+          if (random() >= scatterProbability) {
+            absorbed++; alive = false; continue;
+          }
+          scatteringEvents++;
+          const cosTheta = sampleHenyeyGreenstein(random, anisotropyG);
+          const sinTheta = Math.sqrt(Math.max(0, 1 - cosTheta * cosTheta));
+          const phi = 2 * Math.PI * random();
+          const transverse = Math.sqrt(Math.max(0, 1 - mu * mu));
+          mu = clamp(mu * cosTheta + transverse * sinTheta * Math.cos(phi), -1, 1);
+        } else {
+          const travelled = Math.max(0, boundaryDistance);
+          totalPathM += travelled;
+          x += mu * travelled;
+        }
+      } else {
+        const boundaryDistance = Math.abs(mu) < 1e-12 ? Infinity : (mu > 0 ? (d - x) / mu : -x / mu);
+        totalPathM += boundaryDistance;
+        x += mu * boundaryDistance;
+      }
+
+      if (x >= d - 1e-12) {
+        const boundary = fresnelUnpolarized(WATER_MODEL.nWater, WATER_MODEL.nAir, mu);
+        if (random() < boundary.reflectance) {
+          mu = -Math.abs(mu);
+          x = d - 1e-12;
+        } else {
+          escapedOuter++;
+          const angleCosine = boundary.cosTransmitted;
+          if (angleCosine >= acceptedCosine) captured++;
+          alive = false;
+        }
+      } else if (x <= 1e-12) {
+        const boundary = fresnelUnpolarized(WATER_MODEL.nWater, WATER_MODEL.nAir, mu);
+        if (random() < boundary.reflectance) {
+          mu = Math.abs(mu);
+          x = 1e-12;
+        } else {
+          returnedInner++;
+          alive = false;
+        }
+      }
+    }
+    if (steps >= 10000) absorbed++;
+  }
+
+  const outerFraction = escapedOuter / photonPackets;
+  const capturedFraction = captured / photonPackets;
+  const standardError = Math.sqrt(capturedFraction * (1 - capturedFraction) / photonPackets);
+  return {
+    photonPackets, outerTransmittedFraction: outerFraction,
+    eveCapturedFraction: capturedFraction,
+    returnedToCoreFraction: returnedInner / photonPackets,
+    absorbedFraction: absorbed / photonPackets,
+    captureStandardError: standardError,
+    meanPathM: totalPathM / photonPackets,
+    meanScatterEvents: scatteringEvents / photonPackets,
+    entryTransmission: 1 - entryReflections / photonPackets,
+    meanIncidentAngleDeg: incidentAngleTotal / photonPackets,
+    incidentAngleDeg, incidentAngleSpreadDeg,
+    anisotropyG
+  };
+}
+
 function captureGeometry(offsetM, apertureMm, beamRadiusM) {
   const apertureRadius = Math.max(0, apertureMm / 2000);
   const w = Math.max(beamRadiusM, 1e-9);
@@ -82,6 +212,11 @@ export function simulateWaterSecurity(input = {}) {
     absorptionM1: input.absorptionM1 ?? WATER_MODEL.defaultAbsorptionM1,
     scatteringM1: input.scatteringM1 ?? WATER_MODEL.defaultScatteringM1,
     scatterCollection: input.scatterCollection ?? WATER_MODEL.defaultScatterCollection,
+    anisotropyG: input.anisotropyG ?? 0,
+    photonPackets: input.photonPackets ?? 20000,
+    maxEveAngleDeg: input.maxEveAngleDeg ?? 35,
+    incidentAngleDeg: input.incidentAngleDeg ?? 0,
+    incidentAngleSpreadDeg: input.incidentAngleSpreadDeg ?? 0,
     sideLeakageFraction: input.sideLeakageFraction ?? 0.02,
     endAccessFraction: input.endAccessFraction ?? 0.01,
     eveOffsetM: input.eveOffsetM ?? 0.04,
@@ -105,6 +240,13 @@ export function simulateWaterSecurity(input = {}) {
     scatteringM1: c.scatteringM1,
     scatterCollection: c.scatterCollection
   });
+  const transport = simulateWaterSlab({
+    thicknessMm: c.thicknessMm, absorptionM1: c.absorptionM1,
+    scatteringM1: c.scatteringM1, anisotropyG: c.anisotropyG,
+    photonPackets: c.photonPackets, maxEveAngleDeg: c.maxEveAngleDeg,
+    incidentAngleDeg: c.incidentAngleDeg, incidentAngleSpreadDeg: c.incidentAngleSpreadDeg,
+    seed: c.seed
+  });
   const beamRadiusM = 0.012 + c.linkDistanceM * 0.00035;
   const geometricCapture = captureGeometry(c.eveOffsetM, c.eveApertureMm, beamRadiusM);
 
@@ -118,7 +260,7 @@ export function simulateWaterSecurity(input = {}) {
     // but without the water layer between the leak and Eve.
     evePowerFraction = c.sideLeakageFraction * geometricCapture + c.endAccessFraction;
   } else if (c.design === "jacket") {
-    const sidePath = c.sideLeakageFraction * water.externalCollection * geometricCapture;
+    const sidePath = c.sideLeakageFraction * transport.eveCapturedFraction * geometricCapture;
     const endBypass = c.endAccessFraction;
     evePowerFraction = sidePath + endBypass;
   } else {
