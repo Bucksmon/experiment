@@ -85,20 +85,24 @@ export function simulateWaterSlab({
   anisotropyG = 0,
   photonPackets = 20000,
   maxEveAngleDeg = 35,
+  incidentAngleDeg = 0,
+  incidentAngleSpreadDeg = 0,
   seed = 20261205
 }) {
-  if (![thicknessMm, absorptionM1, scatteringM1, anisotropyG, maxEveAngleDeg].every(Number.isFinite) ||
+  if (![thicknessMm, absorptionM1, scatteringM1, anisotropyG, maxEveAngleDeg, incidentAngleDeg, incidentAngleSpreadDeg].every(Number.isFinite) ||
       !(thicknessMm > 0) || absorptionM1 < 0 || scatteringM1 < 0 ||
       !Number.isInteger(photonPackets) || photonPackets < 100 ||
       anisotropyG < -0.95 || anisotropyG > 0.95 ||
-      maxEveAngleDeg < 0 || maxEveAngleDeg > 90) {
+      maxEveAngleDeg < 0 || maxEveAngleDeg > 90 ||
+      incidentAngleDeg < 0 || incidentAngleDeg > 85 ||
+      incidentAngleSpreadDeg < 0 || incidentAngleSpreadDeg > 20 ||
+      incidentAngleDeg + incidentAngleSpreadDeg > 89) {
     throw new RangeError("Invalid slab transport parameters.");
   }
   const random = mulberry32(seed);
   const d = thicknessMm / 1000;
   const extinction = absorptionM1 + scatteringM1;
   const scatterProbability = extinction > 0 ? scatteringM1 / extinction : 0;
-  const entry = normalIncidenceTransmission(WATER_MODEL.nAir, WATER_MODEL.nWater);
   const acceptedCosine = Math.cos(maxEveAngleDeg * Math.PI / 180);
   let escapedOuter = 0, captured = 0, returnedInner = 0, absorbed = 0;
   let scatteringEvents = 0, totalPathM = 0;
@@ -206,7 +210,7 @@ export function simulateWaterSecurity(input = {}) {
     scatterCollection: input.scatterCollection ?? WATER_MODEL.defaultScatterCollection,
     anisotropyG: input.anisotropyG ?? 0,
     photonPackets: input.photonPackets ?? 20000,
-    maxEveAngleDeg: input.maxEveAngleDeg ?? 35,
+    maxEveAngleDeg: input.maxEveAngleDeg ?? 35,\n    incidentAngleDeg: input.incidentAngleDeg ?? 0,\n    incidentAngleSpreadDeg: input.incidentAngleSpreadDeg ?? 0,
     sideLeakageFraction: input.sideLeakageFraction ?? 0.02,
     endAccessFraction: input.endAccessFraction ?? 0.01,
     eveOffsetM: input.eveOffsetM ?? 0.04,
@@ -233,7 +237,7 @@ export function simulateWaterSecurity(input = {}) {
   const transport = simulateWaterSlab({
     thicknessMm: c.thicknessMm, absorptionM1: c.absorptionM1,
     scatteringM1: c.scatteringM1, anisotropyG: c.anisotropyG,
-    photonPackets: c.photonPackets, maxEveAngleDeg: c.maxEveAngleDeg,
+    photonPackets: c.photonPackets, maxEveAngleDeg: c.maxEveAngleDeg,\n    incidentAngleDeg: c.incidentAngleDeg, incidentAngleSpreadDeg: c.incidentAngleSpreadDeg,
     seed: c.seed
   });
   const beamRadiusM = 0.012 + c.linkDistanceM * 0.00035;
