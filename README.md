@@ -1,72 +1,62 @@
 # Quantum Complexity Cryptography Lab
 
-An experimental research workspace for studying whether structured quantum many-body computations can support useful cryptographic hardness assumptions.
+An experimental research workspace for testing whether structured quantum-state generation can support useful cryptographic hardness assumptions.
 
-**Current status: research simulator only. This repository does not implement encryption, a one-way function, a trapdoor, or a security claim.**
-
-## Research question
-
-Can a publicly specified, efficiently computable quantum-system process produce an output from which a hidden classical configuration is difficult to recover for a quantum-capable adversary, while a legitimate party has an efficient recovery method?
-
-The project begins with a deliberately small, classically simulable state-vector experiment. It is a measurement and inversion testbed, not a proposed cryptosystem.
+**Status: research simulator only. No encryption, one-way function, trapdoor, or security claim is implemented.**
 
 ## Run
 
-Requires Node.js 20 or later. No runtime dependencies.
+Requires Node.js 20 or later; no runtime dependencies.
 
 ```bash
 npm test
 npm run experiment
+npm run audit
 ```
 
-Open `index.html` through a local web server to use the browser lab:
+Run a bounded audit with explicit parameters:
+
+```bash
+npm run audit -- 6 20 3000
+```
+
+Open `index.html` through a local server:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then visit http://localhost:8000.
+## Current simulator
 
-## Current experiment
+The browser lab and CLI prepare a parameterized multi-qubit state, sample computational-basis measurements, and attempt maximum-likelihood recovery. The state-vector simulator runs on a classical computer and has exponential memory in qubit count.
 
-The simulator prepares a parameterized multi-qubit state using single-qubit rotations and entangling gates, samples computational-basis measurements, and performs a bounded exhaustive-search recovery attempt over candidate bitstrings.
+## Phase 2 audit
 
-It reports:
-- number of qubits and candidate configurations;
-- number of measurement shots;
-- whether the hidden label was recovered;
-- search work and elapsed time;
-- likelihood score and the gap to the next candidate.
+The audit adds:
+- exhaustive enumeration of small hidden-label families;
+- collision checks over rounded computational-basis distributions;
+- minimum pairwise L1 distance;
+- multi-start one-bit coordinate-descent inversion;
+- deterministic multi-trial attack success and work estimates.
 
-The experiment intentionally uses small systems so every result can be checked. A larger search space is not, by itself, evidence of cryptographic security.
+These are falsification tests, not cryptographic proofs. The coordinate-descent attack is a simple heuristic, not a claim to be the best known attack. No quantum-copy or collective-measurement attack is implemented.
 
-## Scientific and security boundaries
+## Scientific boundaries
 
-- State-vector simulation uses memory exponential in qubit count: an n-qubit pure state has 2^n complex amplitudes.
-- This implementation runs on an ordinary classical computer; it is not running on quantum hardware.
-- Measurement samples are generated from a known simulated distribution.
-- The candidate generator is public and has no secret trapdoor.
-- Exhaustive-search cost is not a proof that better classical or quantum attacks do not exist.
-- Measurement statistics can be ambiguous; finite-shot recovery can fail or return the wrong candidate.
-- No IND-CPA, IND-CCA, one-wayness, collision-resistance, or post-quantum security claim is made.
-- Do not use this code or its outputs to protect real data.
-
-## Research roadmap
-
-1. Establish reproducible state preparation, measurement and inversion experiments.
-2. Characterize identifiability, collisions, finite-copy effects and noise.
-3. Compare exhaustive search with classical optimisation and statistical attacks.
-4. Define a formal adversarial model and average-case problem, if evidence supports one.
-5. Investigate whether any candidate has a trapdoor or other legitimate recovery advantage.
-6. Only then consider a cryptographic construction and formal security analysis.
+- A larger search space is not automatically a hard problem.
+- A state-vector simulator's exponential cost is not a cryptographic hardness proof.
+- Computational one-wayness and bounded-copy information-theoretic one-wayness are different notions.
+- A public-key encryption scheme needs a well-defined correctness and security model, and usually a trapdoor.
+- Do not use this code to protect real data.
 
 ## Literature starting points
 
+- *One-Wayness in Quantum Cryptography*, TQC 2024: https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.TQC.2024.4
 - Nikolopoulos, *Quantum One-Way Functions and Related Cryptographic Primitives* (2026): https://arxiv.org/abs/2608.05754
 - Coladangelo, *Quantum trapdoor functions from classical one-way functions* (IACR ePrint 2023/282): https://eprint.iacr.org/2023/282
-- Kretschmer, Qian and Tal, *Quantum-Computable One-Way Functions without One-Way Functions* (STOC 2025): https://doi.org/10.1145/3717823.3718144
+- Fefferman, Ghosh, Sinha and Yuen, *The Hardness of Learning Quantum Circuits and its Cryptographic Applications* (2025): https://eprint.iacr.org/2025/718
 
-These references describe existing research. This repository does not claim novelty over them.
+These are existing research directions. This repository does not claim novelty over them.
 
 ## License
 

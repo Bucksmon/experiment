@@ -4,54 +4,54 @@
 
 Investigate whether a computational problem inspired by quantum many-body systems can provide a useful cryptographic hardness assumption. The first milestone is not encryption: it is a reproducible understanding of state preparation, measurement, identifiability and inversion.
 
-## Working hypothesis
+## Current hypothesis
 
 A publicly specified family of efficiently preparable quantum states may encode a hidden classical label such that recovering the label from a bounded number of measurement copies is difficult for a defined adversary.
 
-This hypothesis is deliberately broad and is not yet a cryptographic assumption. We must specify whether the intended hardness is information-theoretic (bounded-copy information access) or computational (efficient quantum adversaries), because these are different claims.
+This is not yet a cryptographic assumption. We must specify whether the intended hardness is information-theoretic (bounded-copy information access) or computational (efficient quantum adversaries). These are different claims.
 
-## Non-goals for the first milestone
+## Current implementation
 
-- No claim that a grain of sand or a macroscopic object is computationally hard to simulate.
+The current circuit family is a toy parameterized state-vector model with bit-controlled RY rotations, RZ phases, a nearest-neighbour CNOT chain and a final RY layer. It is classically simulated. It is not a proposed cryptosystem.
+
+## Phase 2: falsification and identifiability
+
+1. Enumerate small public families and test collisions in computational-basis distributions.
+2. Measure minimum pairwise L1 distance between output distributions.
+3. Compare exhaustive maximum-likelihood inversion with multi-start coordinate descent.
+4. Repeat across independent seeds, sample counts and noise levels.
+5. Preserve negative results and do not interpret failed attacks as security evidence.
+
+## Literature-informed direction
+
+The 2024 TQC work on one-wayness in quantum cryptography formalizes one-way state generators (OWSGs), including a verification algorithm and adversarial access to polynomially many copies. This is a closer formal target than an informal claim that a quantum state is hard to reconstruct.
+
+Recent work on quantum one-way functions, OWSGs, pseudorandom quantum states and EFI pairs distinguishes computational one-wayness from bounded-copy information-theoretic limitations. The project must select one model before making a security claim.
+
+Random quantum circuit learning/cloning hardness is another candidate research direction, but published proposals already exist. Any novelty claim must be compared against these constructions.
+
+## Non-goals
+
+- No claim that a grain of sand or macroscopic object is computationally hard to simulate.
 - No claim that QMA-completeness implies cryptographic one-wayness.
 - No public-key encryption or trapdoor construction.
 - No claim of post-quantum security.
 - No use of physical noise as a substitute for a formal security definition.
 
-## Questions to answer
-
-1. Is the hidden label identifiable from the output state or measurement distribution?
-2. How many copies/shots are needed for reliable recovery?
-3. Do collisions exist between distinct labels?
-4. Can maximum-likelihood, gradient-based, Bayesian or algebraic methods beat exhaustive search?
-5. Does access to quantum measurements or coherent queries change the attack model?
-6. Is there any efficient legitimate recovery mechanism unavailable to an attacker?
-7. Can the candidate be related to a known primitive such as a quantum one-way state generator, EFI pair, pseudorandom quantum state generator or quantum trapdoor function?
-
-## Experimental protocol
-
-- Fix and publish the circuit family and parameter generation.
-- Use independent seeds for independent trials.
-- Sweep qubit count, shots and measurement noise separately.
-- Record success probability, candidate count, runtime and memory.
-- Test collisions and near-collisions before making hardness claims.
-- Compare exhaustive search with alternative attacks.
-- Preserve failed experiments and negative results.
-
 ## Acceptance gates
 
 ### Gate A — Scientific correctness
-State probabilities normalize; measurement counts sum to shots; deterministic seeds reproduce results; tests cover invalid inputs and boundary cases.
+State probabilities normalize; measurement counts sum to shots; deterministic seeds reproduce results; invalid inputs and boundaries are tested.
 
 ### Gate B — Problem definition
 Specify input distribution, public instance, hidden witness, output distribution, success condition and adversary access.
 
 ### Gate C — Hardness evidence
-Demonstrate scaling across independently sampled instances and compare multiple attack families. Empirical scaling is evidence, not a proof.
+Demonstrate scaling across independently sampled instances and compare multiple attack families. Empirical scaling is evidence, not proof.
 
 ### Gate D — Cryptographic usefulness
-Show correctness and a legitimate recovery advantage (for public-key encryption, a trapdoor or an appropriate alternative). Define security in a standard game and obtain expert cryptanalysis before any security claim.
+Show correctness and a legitimate recovery advantage. For public-key encryption, this normally requires a trapdoor or an appropriate alternative. Define security in a standard game and obtain expert cryptanalysis before any security claim.
 
-## Current status
+## Next decision
 
-The first implementation is a small classical state-vector simulator with a public parameterized circuit and exhaustive hidden-label recovery. It has no trapdoor and is intentionally expected to be invertible at small sizes.
+If the current circuit family is easily inverted or non-identifiable, do not scale it up. Move to a literature-grounded candidate such as a formally defined OWSG or a random-circuit state family, and make clear which assumptions are inherited versus newly proposed.
