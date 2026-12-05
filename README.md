@@ -47,7 +47,7 @@ This is an exponential small-instance baseline. See [the threat model and search
 Compare X, Y, Z, balanced XY and random local-Pauli measurements at matched copy budgets:
 
 ```bash
-npm run hps:measurements -- 3 2 4 5000 1000 20261205
+npm run hps:measurements -- 3 2 4 5000 1000 20261205 20
 ```
 
 See [the product-Pauli measurement protocol](paper/HPS_PRODUCT_PAULI_MEASUREMENT_STUDY.md).
