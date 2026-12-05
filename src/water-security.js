@@ -210,7 +210,9 @@ export function simulateWaterSecurity(input = {}) {
     scatterCollection: input.scatterCollection ?? WATER_MODEL.defaultScatterCollection,
     anisotropyG: input.anisotropyG ?? 0,
     photonPackets: input.photonPackets ?? 20000,
-    maxEveAngleDeg: input.maxEveAngleDeg ?? 35,\n    incidentAngleDeg: input.incidentAngleDeg ?? 0,\n    incidentAngleSpreadDeg: input.incidentAngleSpreadDeg ?? 0,
+    maxEveAngleDeg: input.maxEveAngleDeg ?? 35,
+    incidentAngleDeg: input.incidentAngleDeg ?? 0,
+    incidentAngleSpreadDeg: input.incidentAngleSpreadDeg ?? 0,
     sideLeakageFraction: input.sideLeakageFraction ?? 0.02,
     endAccessFraction: input.endAccessFraction ?? 0.01,
     eveOffsetM: input.eveOffsetM ?? 0.04,
@@ -237,7 +239,8 @@ export function simulateWaterSecurity(input = {}) {
   const transport = simulateWaterSlab({
     thicknessMm: c.thicknessMm, absorptionM1: c.absorptionM1,
     scatteringM1: c.scatteringM1, anisotropyG: c.anisotropyG,
-    photonPackets: c.photonPackets, maxEveAngleDeg: c.maxEveAngleDeg,\n    incidentAngleDeg: c.incidentAngleDeg, incidentAngleSpreadDeg: c.incidentAngleSpreadDeg,
+    photonPackets: c.photonPackets, maxEveAngleDeg: c.maxEveAngleDeg,
+    incidentAngleDeg: c.incidentAngleDeg, incidentAngleSpreadDeg: c.incidentAngleSpreadDeg,
     seed: c.seed
   });
   const beamRadiusM = 0.012 + c.linkDistanceM * 0.00035;
