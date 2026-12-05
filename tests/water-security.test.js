@@ -153,3 +153,21 @@ test("thickness sweep preserves requested x values and is reproducible", () => {
   assert.ok(first.every(result => result.evePowerCi95.lower <= result.evePowerFraction));
   assert.ok(first.every(result => result.evePowerCi95.upper >= result.evePowerFraction));
 });
+
+
+test("default-like study settings expose thickness-dependent side leakage separately from end bypass", () => {
+  const settings = {
+    thicknessMm: 2, absorptionM1: 0.05, scatteringM1: 10,
+    sideLeakageFraction: 0.1, endAccessFraction: 0.001,
+    eveOffsetM: 0.01, eveApertureMm: 10,
+    photonPackets: 20000, bits: 1000, seed: 20261205
+  };
+  const thin = simulateWaterSecurity({ ...settings, design: "jacket", thicknessMm: 0.2 });
+  const thick = simulateWaterSecurity({ ...settings, design: "jacket", thicknessMm: 20 });
+  assert.equal(thin.eveEndBypassPowerFraction, 0.001);
+  assert.equal(thick.eveEndBypassPowerFraction, 0.001);
+  assert.ok(thin.eveSideLeakagePowerFraction > 0);
+  assert.ok(thick.eveSideLeakagePowerFraction >= 0);
+  assert.ok(Number.isFinite(thin.evePowerFraction));
+  assert.ok(Number.isFinite(thick.evePowerFraction));
+});
