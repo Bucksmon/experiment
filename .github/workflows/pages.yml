@@ -30,6 +30,8 @@ jobs:
       - run: npm test
       - name: Run HPS reference simulator smoke test
         run: npm run hps -- 5 12 16 1000 2
+      - name: Run HPS mathematical consistency audit
+        run: npm run hps:audit -- 25
       - name: Run deterministic experiment smoke test
         run: npm run experiment -- 5 2000
       - name: Run small inversion audit

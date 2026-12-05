@@ -6,7 +6,7 @@ Research code for reproducing and testing published quantum-state hardness assum
 
 The earlier custom state-label circuit was rejected after a classical inversion attack. The current branch of research reproduces the Hamiltonian Phase State (HPS) family from Bostanci et al., TQC 2025. It is a published candidate assumption, not a new algorithm from this repository.
 
-See [the HPS research plan](docs/HPS_RESEARCH_DIRECTION.md).
+See [the HPS research plan](docs/HPS_RESEARCH_DIRECTION.md) and [implementation audit](docs/HPS_IMPLEMENTATION_AUDIT.md).
 
 ## Run
 
@@ -15,6 +15,7 @@ Requires Node.js 20 or later; no runtime dependencies.
 ```bash
 npm test
 npm run hps
+npm run hps:audit
 ```
 
 Run the HPS simulator with explicit parameters:

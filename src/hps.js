@@ -189,3 +189,31 @@ export function hpsGateEstimate(instance) {
     note: "Upper-level logical gate estimate for independently parity-computing each Z-string term; excludes hardware routing, synthesis and error correction."
   };
 }
+
+/** Canonicalize HPS terms modulo global phase. Repeated Z strings combine modulo q. */
+export function canonicalizeHpsInstance(instance) {
+  validateHpsInstance(instance);
+  const combined = new Map();
+  for (let i = 0; i < instance.m; i++) {
+    const mask = instance.architecture[i];
+    if (mask === 0) continue;
+    combined.set(mask, ((combined.get(mask) ?? 0) + instance.angleIndices[i]) % instance.q);
+  }
+  const terms = [...combined.entries()].filter(([, angle]) => angle !== 0).sort(([a], [b]) => a - b);
+  return { n: instance.n, m: terms.length, q: instance.q, architecture: Uint32Array.from(terms, ([mask]) => mask), angleIndices: Uint32Array.from(terms, ([, angle]) => angle) };
+}
+
+export function hpsProjectiveKey(instance) {
+  const c = canonicalizeHpsInstance(instance);
+  return c.n + ':' + c.q + ':' + Array.from(c.architecture).map((mask, i) => mask.toString(16) + '@' + c.angleIndices[i]).join(',');
+}
+
+export function hpsProjectivelyEquivalent(left, right) {
+  if (left?.n !== right?.n || left?.q !== right?.q) return false;
+  return hpsProjectiveKey(left) === hpsProjectiveKey(right);
+}
+
+export function hpsComputationalBasisProbabilities(instance) {
+  validateHpsInstance(instance);
+  return new Float64Array(2 ** instance.n).fill(1 / (2 ** instance.n));
+}

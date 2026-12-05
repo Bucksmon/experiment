@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   generateHpsInstance, validateHpsInstance, hpsPhaseForBasis, hpsStateVector,
   hpsFidelity, hpsXBasisProbabilities, sampleHpsXMeasurements,
-  hpsDesignBound, hpsGateEstimate
+  hpsDesignBound, hpsGateEstimate, canonicalizeHpsInstance, hpsProjectiveKey, hpsProjectivelyEquivalent, hpsComputationalBasisProbabilities
 } from "../src/hps.js";
 import { mulberry32 } from "../src/quantum.js";
 
@@ -77,4 +77,34 @@ test("HPS gate estimate accounts for parity network and identity terms", () => {
 test("HPS validation rejects malformed parameters and masks", () => {
   assert.throws(() => generateHpsInstance({ n: 17 }), RangeError);
   assert.throws(() => validateHpsInstance({ n: 3, m: 1, q: 8, architecture: new Uint32Array([8]), angleIndices: new Uint32Array([1]) }), RangeError);
+});
+
+test('computational-basis measurements are exactly uniform for every HPS instance', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const p = hpsComputationalBasisProbabilities(generateHpsInstance({ n: 5, m: 30, q: 16, seed }));
+    assert.equal(p.length, 32);
+    for (const value of p) assert.equal(value, 1 / 32);
+  }
+});
+
+test('canonicalization merges duplicate Z strings and removes global phase terms', () => {
+  const instance = { n: 3, m: 5, q: 8, architecture: new Uint32Array([0, 3, 3, 5, 3]), angleIndices: new Uint32Array([3, 2, 5, 4, 1]) };
+  const c = canonicalizeHpsInstance(instance);
+  assert.deepEqual([...c.architecture], [3, 5]);
+  assert.deepEqual([...c.angleIndices], [0, 4]);
+});
+
+test('canonicalization detects exact cancellation modulo q', () => {
+  const instance = { n: 3, m: 3, q: 8, architecture: new Uint32Array([3, 3, 5]), angleIndices: new Uint32Array([3, 5, 0]) };
+  const c = canonicalizeHpsInstance(instance);
+  assert.deepEqual([...c.architecture], []);
+  assert.deepEqual([...c.angleIndices], []);
+});
+
+test('canonical forms are projectively equivalent', () => {
+  const a = { n: 4, m: 3, q: 16, architecture: new Uint32Array([0, 5, 5]), angleIndices: new Uint32Array([7, 2, 9]) };
+  const b = { n: 4, m: 1, q: 16, architecture: new Uint32Array([5]), angleIndices: new Uint32Array([11]) };
+  assert.equal(hpsProjectivelyEquivalent(a, b), true);
+  assert.equal(hpsProjectiveKey(a), hpsProjectiveKey(b));
+  assert.ok(Math.abs(hpsFidelity(a, b) - 1) < 1e-12);
 });

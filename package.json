@@ -9,7 +9,8 @@
     "experiment": "node scripts/run-experiment.js",
     "audit": "node scripts/run-audit.js",
     "benchmark": "node scripts/run-extended-benchmark.js",
-    "hps": "node scripts/run-hps.js"
+    "hps": "node scripts/run-hps.js",
+    "hps:audit": "node scripts/run-hps-audit.js"
   },
   "engines": {
     "node": ">=20"
