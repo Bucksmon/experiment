@@ -13,7 +13,8 @@
     "hps:audit": "node scripts/run-hps-audit.js",
     "hps:public-attack": "node scripts/run-hps-public-attack.js",
     "hps:noise": "node scripts/run-hps-noise-study.js",
-    "hps:hidden-attack": "node scripts/run-hps-hidden-attack.js"
+    "hps:hidden-attack": "node scripts/run-hps-hidden-attack.js",
+    "hps:measurements": "node scripts/run-hps-measurement-study.js"
   },
   "engines": {
     "node": ">=20"
