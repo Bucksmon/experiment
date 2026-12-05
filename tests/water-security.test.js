@@ -93,3 +93,16 @@ test("zero-scattering, zero-absorption slab remains deterministic and lossless a
   assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction - 1) < 1e-9);
   assert.ok(result.outerTransmittedFraction > 0.95);
 });
+
+test("oblique unscattered rays use angle-dependent Fresnel losses", () => {
+  const normal = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, incidentAngleDeg: 0, seed: 18 });
+  const oblique = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, incidentAngleDeg: 60, seed: 18 });
+  assert.ok(oblique.outerTransmittedFraction < normal.outerTransmittedFraction);
+  assert.equal(oblique.meanIncidentAngleDeg, 60);
+});
+
+test("incident angle distribution is bounded and reproducible", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, photonPackets: 1000, incidentAngleDeg: 30, incidentAngleSpreadDeg: 10, seed: 44 });
+  assert.ok(result.meanIncidentAngleDeg >= 20 && result.meanIncidentAngleDeg <= 40);
+  assert.equal(result.meanIncidentAngleDeg, simulateWaterSlab({ thicknessMm: 2, photonPackets: 1000, incidentAngleDeg: 30, incidentAngleSpreadDeg: 10, seed: 44 }).meanIncidentAngleDeg);
+});
