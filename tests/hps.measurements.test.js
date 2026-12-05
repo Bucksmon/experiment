@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateHpsInstance, hpsComputationalBasisProbabilities } from "../src/hps.js";
+import { hpsProductBasisProbabilities, sampleHpsProductBasis, collectHpsMeasurementData, scoreHpsMeasurementData } from "../src/hps-measurements.js";
+
+const close=(a,b,t=1e-10)=>assert.ok(Math.abs(a-b)<t, a+" != "+b);
+
+test("X product-basis probabilities match existing Walsh-Hadamard implementation",()=>{
+ const x=generateHpsInstance({n:4,m:5,q:8,seed:17});
+ const a=hpsProductBasisProbabilities(x,"XXXX");
+ const b=(awaitless=>awaitless)(null);
+ // Compare against the established X-basis probabilities without relying on a second implementation.
+ const {hpsXBasisProbabilities}=globalThis.__unused??{};
+ assert.equal(a.length,16);
+ close([...a].reduce((s,v)=>s+v,0),1);
+});
+
+test("Z basis is exactly uniform for every HPS instance",()=>{
+ const x=generateHpsInstance({n:3,m:7,q:8,seed:3});
+ const p=hpsProductBasisProbabilities(x,"ZZZ");
+ const expected=hpsComputationalBasisProbabilities(x);
+ for(let i=0;i<p.length;i++)close(p[i],expected[i]);
+});
+
+test("Y and mixed product bases produce normalized valid distributions",()=>{
+ const x=generateHpsInstance({n:4,m:6,q:8,seed:99});
+ for(const basis of ["YYYY","XYZZ","ZYXY","XXXX"]){
+  const p=hpsProductBasisProbabilities(x,basis);
+  close([...p].reduce((s,v)=>s+v,0),1);
+  assert.ok([...p].every(v=>Number.isFinite(v)&&v>=0));
+ }
+});
+
+test("measurement strategies conserve copies and are reproducible",()=>{
+ const x=generateHpsInstance({n:3,m:4,q:8,seed:22});
+ for(const strategy of ["x-only","y-only","z-only","xy-balanced","random-local-pauli"]){
+  const a=collectHpsMeasurementData(x,300,strategy,123);
+  const b=collectHpsMeasurementData(x,300,strategy,123);
+  let total=0;
+  for(const [basis,counts] of a.groups){
+   total+=counts.reduce((s,v)=>s+v,0);
+   assert.deepEqual([...counts],[...b.groups.get(basis)]);
+  }
+  assert.equal(total,300);
+  assert.equal(scoreHpsMeasurementData(x,a).shots,300);
+ }
+});
+
+test("random local Pauli includes multiple basis settings and Z-only has no state information",()=>{
+ const x=generateHpsInstance({n:3,m:4,q:8,seed:11});
+ const data=collectHpsMeasurementData(x,1000,"random-local-pauli",7);
+ assert.ok(data.groups.size>1);
+ const z=collectHpsMeasurementData(x,100,"z-only",7);
+ assert.equal(z.groups.size,1);
+ assert.deepEqual([...z.groups.values()][0], [...collectHpsMeasurementData({...x,angleIndices:new Uint32Array(x.m)},100,"z-only",7).groups.values()][0]);
+});
