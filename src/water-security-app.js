@@ -1,11 +1,11 @@
 import { runWaterComparison, runThicknessSweep, simulateWaterSecurity } from "./water-security.js";
 const $ = id => document.getElementById(id);
-const defaults = { thickness:2, absorption:0.05, scattering:0.1, leak:2, end:1, offset:4, aperture:10, noise:0.06, bits:12000 };
+const defaults = { thickness:2, incidence:0, spread:0, absorption:0.05, scattering:0.1, leak:2, end:1, offset:4, aperture:10, noise:0.06, bits:12000 };
 function config() {
   return {
     thicknessMm:+$("thickness").value,
     absorptionM1:+$("absorption").value,
-    scatteringM1:+$("scattering").value,
+    scatteringM1:+$("scattering").value,\n    incidentAngleDeg:+$("incidence").value,\n    incidentAngleSpreadDeg:+$("spread").value,
     sideLeakageFraction:+$("leak").value/100,
     endAccessFraction:+$("end").value/100,
     eveOffsetM:+$("offset").value/100,
@@ -18,7 +18,7 @@ function config() {
 function sync() {
   const formats = {
     thickness:v=>v.toFixed(1)+" mm", absorption:v=>v.toFixed(2)+" m⁻¹",
-    scattering:v=>v.toFixed(1)+" m⁻¹", leak:v=>v.toFixed(1)+"%",
+    scattering:v=>v.toFixed(1)+" m⁻¹", incidence:v=>v.toFixed(0)+"°", spread:v=>v.toFixed(0)+"°", leak:v=>v.toFixed(1)+"%",
     end:v=>v.toFixed(1)+"%", offset:v=>v.toFixed(1)+" cm",
     aperture:v=>v.toFixed(0)+" mm", noise:v=>v.toFixed(2)
   };
