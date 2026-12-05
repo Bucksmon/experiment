@@ -1,8 +1,12 @@
 # Quantum Complexity Cryptography Lab
 
-An experimental research workspace for testing whether structured quantum-state generation can support useful cryptographic hardness assumptions.
+Research code for reproducing and testing published quantum-state hardness assumptions. This is a classical simulator and research harness, not a cryptographic product.
 
-**Status: research simulator only. No encryption, one-way function, trapdoor, or security claim is implemented.**
+## Current direction: Hamiltonian Phase States
+
+The earlier custom state-label circuit was rejected after a classical inversion attack. The current branch of research reproduces the Hamiltonian Phase State (HPS) family from Bostanci et al., TQC 2025. It is a published candidate assumption, not a new algorithm from this repository.
+
+See [the HPS research plan](docs/HPS_RESEARCH_DIRECTION.md).
 
 ## Run
 
@@ -10,53 +14,33 @@ Requires Node.js 20 or later; no runtime dependencies.
 
 ```bash
 npm test
-npm run experiment
-npm run audit
+npm run hps
 ```
 
-Run a bounded audit with explicit parameters:
+Run the HPS simulator with explicit parameters:
 
 ```bash
-npm run audit -- 6 20 3000
+npm run hps -- 6 24 16 5000 2
 ```
 
-Open `index.html` through a local server:
+Arguments are qubits n, Hamiltonian terms m, phase discretization q, X-basis shots and design order t.
 
-```bash
-python -m http.server 8000
-```
+## Model limitations
 
-## Current simulator
+- State vectors are simulated classically and scale exponentially in n.
+- The simulator does not provide quantum hardware or a quantum adversary.
+- No encryption, key exchange, one-way function or security claim is implemented.
+- A theorem-derived design parameter check is not a proof that a particular finite instance is secure.
 
-The browser lab and CLI prepare a parameterized multi-qubit state, sample computational-basis measurements, and attempt maximum-likelihood recovery. The state-vector simulator runs on a classical computer and has exponential memory in qubit count.
+## Previous negative result
 
-## Phase 2 audit
+The original rotation/CNOT construction and its attack remain documented in [the extended benchmark report](docs/EXTENDED_BENCHMARK_REPORT.md). It is not a security candidate.
 
-The audit adds:
-- exhaustive enumeration of small hidden-label families;
-- collision checks over rounded computational-basis distributions;
-- minimum pairwise L1 distance;
-- multi-start one-bit coordinate-descent inversion;
-- deterministic multi-trial attack success and work estimates.
+## References
 
-These are falsification tests, not cryptographic proofs. The coordinate-descent attack is a simple heuristic, not a claim to be the best known attack. No quantum-copy or collective-measurement attack is implemented.
-
-## Scientific boundaries
-
-- A larger search space is not automatically a hard problem.
-- A state-vector simulator's exponential cost is not a cryptographic hardness proof.
-- Computational one-wayness and bounded-copy information-theoretic one-wayness are different notions.
-- A public-key encryption scheme needs a well-defined correctness and security model, and usually a trapdoor.
-- Do not use this code to protect real data.
-
-## Literature starting points
-
-- *One-Wayness in Quantum Cryptography*, TQC 2024: https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.TQC.2024.4
-- Nikolopoulos, *Quantum One-Way Functions and Related Cryptographic Primitives* (2026): https://arxiv.org/abs/2608.05754
-- Coladangelo, *Quantum trapdoor functions from classical one-way functions* (IACR ePrint 2023/282): https://eprint.iacr.org/2023/282
-- Fefferman, Ghosh, Sinha and Yuen, *The Hardness of Learning Quantum Circuits and its Cryptographic Applications* (2025): https://eprint.iacr.org/2025/718
-
-These are existing research directions. This repository does not claim novelty over them.
+- Bostanci et al., *Efficient Quantum Pseudorandomness from Hamiltonian Phase States*, TQC 2025: https://doi.org/10.4230/LIPIcs.TQC.2025.9
+- Morimae and Yamakawa, *One-Wayness in Quantum Cryptography*, TQC 2024: https://doi.org/10.4230/LIPIcs.TQC.2024.4
+- Nikolopoulos, *Quantum One-Way Functions and Related Cryptographic Primitives*, New J. Phys. 28 (2026): https://doi.org/10.1088/1367-2630/ae958e
 
 ## License
 
