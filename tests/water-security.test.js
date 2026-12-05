@@ -53,3 +53,31 @@ test("comparison returns all three geometries", () => {
   const result = runWaterComparison({ bits: 1000 });
   assert.deepEqual(result.map(x => x.design), ["baseline", "jacket", "watercore"]);
 });
+
+import { simulateWaterSlab } from "../src/water-security.js";
+
+test("Monte Carlo slab is reproducible and conserves photon packet outcomes", () => {
+  const a = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 2, photonPackets: 12000, seed: 42 });
+  const b = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0.2, scatteringM1: 2, photonPackets: 12000, seed: 42 });
+  assert.deepEqual(a, b);
+  const total = a.outerTransmittedFraction + a.returnedToCoreFraction + a.absorbedFraction;
+  assert.ok(Math.abs(total - 1) < 1e-9);
+  assert.ok(a.eveCapturedFraction <= a.outerTransmittedFraction);
+});
+
+test("clear, non-scattering water approaches Fresnel-limited transmission", () => {
+  const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, seed: 8 });
+  assert.ok(Math.abs(result.outerTransmittedFraction - 0.98) < 0.015);
+});
+
+test("narrower Eve angular acceptance cannot increase captured power", () => {
+  const wide = simulateWaterSlab({ thicknessMm: 4, absorptionM1: 0.1, scatteringM1: 30, photonPackets: 30000, maxEveAngleDeg: 80, seed: 99 });
+  const narrow = simulateWaterSlab({ thicknessMm: 4, absorptionM1: 0.1, scatteringM1: 30, photonPackets: 30000, maxEveAngleDeg: 10, seed: 99 });
+  assert.ok(narrow.eveCapturedFraction <= wide.eveCapturedFraction);
+});
+
+test("absorption reduces total outer transmission under matched conditions", () => {
+  const clear = simulateWaterSlab({ thicknessMm: 10, absorptionM1: 0, scatteringM1: 20, photonPackets: 30000, maxEveAngleDeg: 90, seed: 12 });
+  const absorbing = simulateWaterSlab({ thicknessMm: 10, absorptionM1: 80, scatteringM1: 20, photonPackets: 30000, maxEveAngleDeg: 90, seed: 12 });
+  assert.ok(absorbing.outerTransmittedFraction < clear.outerTransmittedFraction);
+});
