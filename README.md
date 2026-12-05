@@ -6,7 +6,7 @@ Research code for reproducing and testing published quantum-state hardness assum
 
 The earlier custom state-label circuit was rejected after a classical inversion attack. The current branch of research reproduces the Hamiltonian Phase State (HPS) family from Bostanci et al., TQC 2025. It is a published candidate assumption, not a new algorithm from this repository.
 
-See [the HPS research plan](docs/HPS_RESEARCH_DIRECTION.md) and [implementation audit](docs/HPS_IMPLEMENTATION_AUDIT.md).
+See [the HPS research plan](docs/HPS_RESEARCH_DIRECTION.md), [implementation audit](docs/HPS_IMPLEMENTATION_AUDIT.md), and [manuscript research plan](paper/RESEARCH_MANUSCRIPT_PLAN.md). The manuscript plan explicitly separates published HPS results from candidate contributions that still need to be demonstrated.
 
 ## Run
 
