@@ -40,3 +40,78 @@ The Monte Carlo slab is a one-dimensional planar approximation of a thin radial 
 Measure water absorption and scattering at the operating wavelength; characterize the actual tube/window material and interfaces; quantify side leakage with a calibrated photodetector around the circumference; measure end bypass; calibrate Bob and Eve receiver noise and BER; repeat trials with confidence intervals; and test deliberate optical injection and scattering-based collection.
 
 No result from this simulation establishes physical interception prevention or information-theoretic confidentiality.
+
+
+## Experimental workflow and what each control tests
+
+The browser page exposes three distinct analyses. They answer different questions and their outputs must not be mixed.
+
+### A. Run current experiment
+
+This is one controlled simulation at the currently selected slider values.
+
+- **Independent inputs:** jacket thickness, incident angle and spread, absorption coefficient, scattering coefficient, side-leakage fraction, exposed-end bypass fraction, Eve offset, Eve aperture, receiver-noise amplitude and bit count.
+- **Primary outcomes:** Bob's received-power fraction, Eve's estimated received-power fraction, and the Bob/Eve OOK bit-error-rate proxies.
+- **Transport diagnostics:** outer-boundary transmission, Eve angular capture, entry reflection, return through the inner boundary, absorption and safety-cap truncation.
+- **Purpose:** inspect one scenario and test sensitivity by changing one input at a time while holding all other inputs fixed.
+
+The run is not a physical experiment. It is a deterministic simulation using the configured seed.
+
+### B. Compare three geometries
+
+This runs the same scenario settings against:
+
+1. Free-space baseline.
+2. Air core surrounded by a water jacket.
+3. Water core with air cladding.
+
+The table contains all three results. The headline metrics show the air-core/water-jacket result. This comparison asks whether the proposed jacket behaves differently from the two reference geometries under the model assumptions. The water-core design is a different propagation architecture, not simply a thicker jacket.
+
+### C. Run thickness parameter study
+
+This evaluates eight jacket thicknesses: 0.2, 0.5, 1, 2, 5, 10, 15 and 20 mm. All other selected parameters are held constant. The graph plots Eve's estimated received power against thickness; the table gives the values and approximate 95% Monte Carlo intervals.
+
+A nearly flat curve is not a UI failure and should not be edited into a stronger-looking result. With the default clear-water coefficients (absorption 0.05 m⁻¹ and scattering 0.1 m⁻¹), Beer–Lambert attenuation over 20 mm is expected to be extremely small. A visible effect may require stronger coefficients, longer optical paths, or a different physical geometry. Stronger scattering can also redirect light into an observer's acceptance cone, so lower ballistic transmission does not necessarily mean lower total intercepted power.
+
+## Recommended test matrix for the research proposal
+
+Run these as separate controlled conditions. For each row, change the named independent variable and keep the other inputs constant. Export the CSV after each analysis and record the exact parameter values.
+
+| Test | Independent variable | Hold constant | Main dependent outcomes | Hypothesis / question |
+|---|---|---|---|---|
+| T1 Baseline geometry | Geometry | Link and receiver settings | Bob/Eve power, BER | Does the jacket model differ from free space? |
+| T2 Thickness response | Jacket thickness, 0.2–20 mm | Water coefficients, leakage, Eve geometry | Eve power and 95% interval | Does thickness measurably change lateral interception? |
+| T3 Absorption sensitivity | Absorption coefficient | Thickness, scattering, receiver | Ballistic and outer transmission, Eve power | Does absorption reduce the escaping signal? |
+| T4 Scattering sensitivity | Scattering coefficient | Thickness, absorption, Eve geometry | Outer transmission, angular capture, Eve power | Does scattering reduce or redirect energy toward Eve? |
+| T5 Incidence sensitivity | Incident angle and spread | Water coefficients, thickness | Reflection, transmission, Eve capture | How sensitive is leakage to ray direction? |
+| T6 End-bypass challenge | Exposed-end bypass fraction | Other inputs | Eve power and BER | Can end access dominate or defeat the jacket effect? |
+| T7 Side-leakage sensitivity | Side-leakage fraction | Water and Eve settings | Eve power and BER | Does any apparent advantage depend on the assumed leakage fraction? |
+| T8 Observer geometry | Eve offset and aperture | Optical parameters | Eve power and BER | How does receiver placement/collection area affect interception? |
+| T9 Receiver robustness | Noise amplitude and bit count | Optical scenario | Bob/Eve BER | Does the receiver model preserve the legitimate link while limiting Eve? |
+
+T1–T9 are simulation experiments. They are not nine independent proofs of security. The side-leakage and end-bypass fractions are assumed inputs in this version; until they are measured or justified, conclusions involving them are conditional.
+
+## Reproducibility and statistical reporting
+
+- The pseudo-random generator is seeded. The same configuration and seed should reproduce the same output.
+- The slab transport reports binomial standard errors for outer transmission and Eve angular capture. The page propagates the capture standard error through the side-leakage and geometric-capture factors and displays an approximate 95% interval for Eve power.
+- These intervals quantify finite Monte Carlo sampling uncertainty only. They do not include uncertainty in refractive index, water coefficients, leakage assumptions, geometry, model structure or detector calibration.
+- Use a convergence check before relying on small differences: repeat the same condition with increasing photon-packet counts (for example 1,000, 5,000, 10,000 and 50,000) and confirm that the estimated values and intervals stabilise.
+- For a stronger study, repeat each condition across multiple independent seeds and report the mean, standard deviation and confidence interval across seed-level estimates. Do not treat photons from one simulation as independent physical laboratory trials.
+- Keep the exported CSV files unchanged. Record the code commit, date, browser version, configuration, seed, packet count and any deviations in a separate lab log.
+
+## What to put in the proposal
+
+**Aim:** Evaluate, using a reproducible optical transport simulation, whether a water boundary around an air-core optical link can reduce lateral signal interception without materially degrading the legitimate receiver.
+
+**Research question:** Under what combinations of water optical coefficients, jacket thickness, leakage geometry and observer placement does a water jacket change the estimated optical power available to a passive lateral observer, and what is the effect on Bob/Eve BER proxies?
+
+**Null hypothesis (H0):** Under matched model conditions, the water jacket does not produce a meaningful reduction in Eve's estimated received power relative to the free-space baseline.
+
+**Alternative hypothesis (H1):** Under at least some defined and physically plausible conditions, the water jacket reduces Eve's estimated received power while maintaining acceptable Bob received power and BER.
+
+**Method:** Implement a seeded Monte Carlo planar-slab transport model with Fresnel boundary interactions, Beer–Lambert reference attenuation, absorption, directional scattering, a simplified Eve acceptance model and a seeded OOK BER proxy. Conduct geometry comparison and one-factor-at-a-time sensitivity studies. Export all outputs as CSV and report Monte Carlo uncertainty.
+
+**Evaluation:** Compare Eve power and BER alongside Bob power and BER. Report confidence intervals, sensitivity to assumed leakage/bypass values, and convergence with packet count. A claimed benefit is not supported if it is smaller than the numerical uncertainty, depends only on an arbitrary leakage assumption, or is offset by increased diffuse capture or legitimate-link degradation.
+
+**Limitations and validation path:** The simulator is a hypothesis-exploration tool. Before making physical claims, measure wavelength-specific absorption/scattering coefficients, characterize the tube and interfaces, measure lateral leakage and end bypass, and calibrate both receivers. A later physical prototype should use controlled optical sources, calibrated photodetectors, documented geometry and repeatable measurements. This model alone cannot establish confidentiality, secrecy capacity or resistance to an adaptive attacker.
