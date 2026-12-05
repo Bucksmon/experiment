@@ -317,6 +317,7 @@ function onWorkerMessage(event) {
     return;
   }
   if (error) {
+    activeRequest = null;
     setBusy(false);
     setStatus("Simulation failed: " + error, true);
     $("interpretation").textContent = "Simulation error: " + error;
