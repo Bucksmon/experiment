@@ -43,3 +43,19 @@ The audit CLI accepts qubit count, trial count and shot count. It fixes the mast
 ## Research decision gate
 
 Do not increase the qubit count or add more entangling layers merely to make brute force slower. First establish whether the current family is identifiable and whether its inverse has exploitable structure. If it does, retire or redesign the family and compare with published one-way state generator and random-circuit assumptions.
+
+
+## First automated baseline (2026-12-05)
+
+GitHub Actions run `47525955457` completed successfully with Node.js 22. The test suite reported 12 passing tests and no failures. The CI smoke audit used 4 qubits, 4 independent trials, 1,000 measurement shots per trial, 1% bit-flip noise and 8 coordinate-descent restarts.
+
+Observed baseline:
+
+- Labels enumerated: 16.
+- Rounded-distribution collision pairs at tolerance 1e-10: 0.
+- Minimum pairwise L1 distance between the 16 computational-basis distributions: approximately 0.600735.
+- Coordinate-descent recovery: 4/4 trials (100%).
+- Mean coordinate-descent candidate evaluations: 104 per trial.
+- Full exhaustive search space: 16 candidates.
+
+Interpretation: the tested family was identifiable under the selected computational-basis distribution metric for this tiny parameter set, and the heuristic recovered all four sampled labels. However, the heuristic used more candidate evaluations on average than exhaustive enumeration (104 versus 16), so this run does **not** demonstrate a computational speedup. Four trials at four qubits provide no meaningful evidence of asymptotic hardness. This is a smoke-test baseline only.
