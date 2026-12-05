@@ -75,7 +75,29 @@
         <section class="panel log-panel"><div class="panel-heading"><div><span class="eyebrow">EVENT STREAM</span><h2>Simulation log</h2></div><button id="clear-log" class="text-btn">Clear</button></div><div id="event-log" class="event-log" aria-live="polite"><div class="log-entry"><time>READY</time><span>Model initialised. Start a run to generate observations.</span></div></div></section>
       </section>
     </section>
-    <section class="disclaimer"><strong>Scientific boundary:</strong> this is a simplified, deterministic teaching/research model. It is not a validated optical propagation solver, does not establish cryptographic secrecy, and cannot prove interception prevention. Results must be described as simulated estimates, not physical measurements.</section>
+
+    <section class="panel keylab-panel">
+      <div class="panel-heading"><div><span class="eyebrow">PHYSICAL-LAYER KEY GENERATION / DEMONSTRATOR</span><h2>Can Alice and Bob derive matching bits?</h2></div><span class="lab-tag">SYNTHETIC CHANNEL</span></div>
+      <p class="keylab-intro">A separate teaching experiment: Alice and Bob observe correlated channel fluctuations, while Eve observes a spatially decorrelated sample. This models the idea of channel reciprocity; it does not claim that distance alone guarantees secrecy.</p>
+      <div class="keylab-controls">
+        <label class="field">Measurement samples <select id="key-samples"><option value="256">256</option><option value="512" selected>512</option><option value="1024">1,024</option><option value="2048">2,048</option></select></label>
+        <label class="field">Eve separation <select id="key-eve-distance"><option value="2">2 cm</option><option value="10">10 cm</option><option value="20">20 cm</option><option value="40" selected>40 cm</option><option value="80">80 cm</option></select></label>
+        <label class="field">Measurement noise <select id="key-noise"><option value=".05">Low · 0.05</option><option value=".18" selected>Medium · 0.18</option><option value=".35">High · 0.35</option><option value=".55">Very high · 0.55</option></select></label>
+        <button id="key-run" class="primary-btn">Run key-generation experiment</button>
+      </div>
+      <div class="keylab-metrics">
+        <article class="metric-card"><span>ALICE–BOB CORRELATION</span><strong id="key-ab">—</strong><small>Channel observation correlation</small></article>
+        <article class="metric-card"><span>EVE CORRELATION</span><strong id="key-eve">—</strong><small>Spatial-correlation model</small></article>
+        <article class="metric-card"><span>RAW QBER</span><strong id="key-qber">—</strong><small>Before toy reconciliation</small></article>
+        <article class="metric-card"><span>ESTIMATED REMAINING BITS</span><strong id="key-bits">—</strong><small>After illustrative leakage budget</small></article>
+      </div>
+      <div class="keylab-result">
+        <div><span class="subhead">PROTOCOL CHECKS</span><div class="stat-row"><span>Transcript HMAC</span><b id="key-hmac">Not run</b></div><div class="stat-row"><span>AES-GCM round trip</span><b id="key-aes">Not run</b></div><div class="stat-row"><span>Eve bit agreement</span><b id="key-eve-bits">—</b></div><div class="stat-row"><span>Reconciliation leakage</span><b id="key-leak">—</b></div></div>
+        <div><span class="subhead">DERIVED KEY FINGERPRINT</span><code id="key-fingerprint">Not generated</code><p class="micro-note">Fingerprint only. The raw demo key is not displayed or persisted.</p></div>
+      </div>
+      <p id="key-warning" class="key-warning">Run the experiment to inspect its assumptions and outputs. The synthetic PRNG is deterministic and is not a cryptographic entropy source.</p>
+    </section>
+\n    <section class="disclaimer"><strong>Scientific boundary:</strong> this is a simplified, deterministic teaching/research model. It is not a validated optical propagation solver, does not establish cryptographic secrecy, and cannot prove interception prevention. Results must be described as simulated estimates, not physical measurements.</section>
     <footer><span>AIRSHIELD / EXPERIMENTAL BUILD</span><span>Physics-informed simulation · No external services · Runs locally in your browser</span></footer>
   </main>
   <script type="module" src="./src/app.js"></script>
