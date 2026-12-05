@@ -81,3 +81,15 @@ test("absorption reduces total outer transmission under matched conditions", () 
   const absorbing = simulateWaterSlab({ thicknessMm: 10, absorptionM1: 80, scatteringM1: 20, photonPackets: 30000, maxEveAngleDeg: 90, seed: 12 });
   assert.ok(absorbing.outerTransmittedFraction < clear.outerTransmittedFraction);
 });
+
+test("slab rejects non-finite physical inputs", () => {
+  assert.throws(() => simulateWaterSlab({ thicknessMm: NaN }), RangeError);
+  assert.throws(() => simulateWaterSlab({ thicknessMm: 2, absorptionM1: Infinity }), RangeError);
+});
+
+test("zero-scattering, zero-absorption slab remains deterministic and lossless apart from Fresnel reflection", () => {
+  const result = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 12000, maxEveAngleDeg: 90, seed: 123 });
+  assert.equal(result.absorbedFraction, 0);
+  assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction - 1) < 1e-9);
+  assert.ok(result.outerTransmittedFraction > 0.95);
+});
