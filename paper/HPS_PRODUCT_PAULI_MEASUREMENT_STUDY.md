@@ -37,10 +37,10 @@ Parameter-label recovery, projective state recovery, and predictive performance 
 
 ```bash
 npm test
-npm run hps:measurements -- 3 2 4 5000 1000 20261205
+npm run hps:measurements -- 3 2 4 5000 1000 20261205 20
 ```
 
-Arguments: n, m, q, training copies per strategy, candidate limit, seed. Each strategy receives an additional equally sized held-out batch, so the total per strategy is twice the training-copy argument.
+Arguments: n, m, q, training copies per strategy, candidate limit, seed, number of trials. Each strategy receives an additional equally sized held-out batch, so the total per strategy per trial is twice the training-copy argument. The runner varies generated instances and measurement seeds across trials, then reports mean metrics and Wilson 95% intervals for projective recovery.
 
 ## Interpretation limits
 
@@ -53,4 +53,4 @@ Arguments: n, m, q, training copies per strategy, candidate limit, seed. Each st
 
 ## Next analysis
 
-Run multiple independent seeds per parameter point, aggregate recovery and held-out prediction rates with confidence intervals, and report both quantum copies and classical runtime. Include random-local-Pauli setting-count growth and candidate-scoring cost. Only after these results exist should the manuscript discuss a possible novel empirical finding.
+Run multiple independent seeds per parameter point, aggregate recovery and held-out prediction rates with confidence intervals, and report both quantum copies and classical runtime. Include random-local-Pauli setting-count growth and candidate-scoring cost. The current runner records per-trial elapsed time, mean runtime, held-out negative log likelihood, and recovery intervals. Only after these results exist should the manuscript discuss a possible novel empirical finding.
