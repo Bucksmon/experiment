@@ -63,7 +63,9 @@ for (const config of configurations) {
     let exhaustiveCorrect = null, exhaustiveMs = null;
     if (config.qubits <= 8) {
       const exactStart = performance.now();
-      const denseCounts = new Uint32Array(2 ** config.qubits);\n      for (const [outcome,count] of sparseCounts) denseCounts[outcome] = count;\n      const exact = recoverByExhaustiveSearch(denseCounts,spec);
+      const denseCounts = new Uint32Array(2 ** config.qubits);
+      for (const [outcome,count] of sparseCounts) denseCounts[outcome] = count;
+      const exact = recoverByExhaustiveSearch(denseCounts,spec);
       exhaustiveMs = performance.now()-exactStart;
       exhaustiveCorrect = exact.best?.secret === secret;
     }
