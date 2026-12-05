@@ -1,0 +1,173 @@
+import { gaussian, mulberry32 } from "./physics.js";
+
+export const WATER_MODEL = Object.freeze({
+  nAir: 1.0003,
+  nWater: 1.333,
+  defaultAbsorptionM1: 0.05,
+  defaultScatteringM1: 0.1,
+  defaultScatterCollection: 0.05
+});
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+export function normalIncidenceTransmission(n1, n2) {
+  const reflectance = ((n1 - n2) / (n1 + n2)) ** 2;
+  return { reflectance, transmission: 1 - reflectance };
+}
+
+/**
+ * One-dimensional radiative-transfer approximation for a water layer.
+ * Ballistic photons follow Beer-Lambert attenuation. A small, explicit
+ * fraction of scattered photons is allowed into Eve's receiver aperture.
+ * This is not a Monte-Carlo radiative-transfer or Maxwell solver.
+ */
+export function waterLayerTransmission({
+  thicknessMm,
+  absorptionM1 = WATER_MODEL.defaultAbsorptionM1,
+  scatteringM1 = WATER_MODEL.defaultScatteringM1,
+  scatterCollection = WATER_MODEL.defaultScatterCollection
+}) {
+  if (thicknessMm < 0 || absorptionM1 < 0 || scatteringM1 < 0) {
+    throw new RangeError("Thickness and optical coefficients must be non-negative.");
+  }
+  if (scatterCollection < 0 || scatterCollection > 1) {
+    throw new RangeError("Scatter collection must be between 0 and 1.");
+  }
+  const distanceM = thicknessMm / 1000;
+  const extinction = absorptionM1 + scatteringM1;
+  const ballistic = Math.exp(-extinction * distanceM);
+  const removed = 1 - ballistic;
+  const scatteredShare = extinction > 0 ? scatteringM1 / extinction : 0;
+  const collectedScatter = removed * scatteredShare * scatterCollection;
+  const interfaceResult = normalIncidenceTransmission(WATER_MODEL.nAir, WATER_MODEL.nWater);
+  const interfacePair = interfaceResult.transmission ** 2;
+  return {
+    ballistic,
+    removed,
+    collectedScatter,
+    interfaceTransmission: interfacePair,
+    externalCollection: clamp((ballistic + collectedScatter) * interfacePair, 0, 1),
+    extinctionM1: extinction
+  };
+}
+
+function captureGeometry(offsetM, apertureMm, beamRadiusM) {
+  const apertureRadius = Math.max(0, apertureMm / 2000);
+  const w = Math.max(beamRadiusM, 1e-9);
+  const intensity = Math.exp(-2 * (offsetM / w) ** 2);
+  const aperture = 1 - Math.exp(-2 * (apertureRadius / w) ** 2);
+  return clamp(intensity * aperture, 0, 1);
+}
+
+function estimateBer(powerFraction, noiseStd, samples, seed) {
+  const random = mulberry32(seed);
+  const amplitude = Math.sqrt(Math.max(0, powerFraction));
+  const threshold = amplitude / 2;
+  let errors = 0;
+  for (let i = 0; i < samples; i++) {
+    const bit = random() >= 0.5 ? 1 : 0;
+    const received = (bit ? amplitude : 0) + gaussian(random) * noiseStd;
+    if ((received >= threshold ? 1 : 0) !== bit) errors++;
+  }
+  return errors / samples;
+}
+
+export function simulateWaterSecurity(input = {}) {
+  const c = {
+    design: input.design ?? "jacket",
+    thicknessMm: input.thicknessMm ?? 2,
+    linkDistanceM: input.linkDistanceM ?? 10,
+    absorptionM1: input.absorptionM1 ?? WATER_MODEL.defaultAbsorptionM1,
+    scatteringM1: input.scatteringM1 ?? WATER_MODEL.defaultScatteringM1,
+    scatterCollection: input.scatterCollection ?? WATER_MODEL.defaultScatterCollection,
+    sideLeakageFraction: input.sideLeakageFraction ?? 0.02,
+    endAccessFraction: input.endAccessFraction ?? 0.01,
+    eveOffsetM: input.eveOffsetM ?? 0.04,
+    eveApertureMm: input.eveApertureMm ?? 10,
+    noiseStd: input.noiseStd ?? 0.06,
+    bits: input.bits ?? 12000,
+    seed: input.seed ?? 20261205
+  };
+  if (!["baseline", "jacket", "watercore"].includes(c.design)) {
+    throw new RangeError("Unknown optical design.");
+  }
+  if (c.sideLeakageFraction < 0 || c.sideLeakageFraction > 1 ||
+      c.endAccessFraction < 0 || c.endAccessFraction > 1 ||
+      c.noiseStd <= 0 || c.bits < 100) {
+    throw new RangeError("Leakage fractions must be 0–1, noise positive, and bits at least 100.");
+  }
+
+  const water = waterLayerTransmission({
+    thicknessMm: c.thicknessMm,
+    absorptionM1: c.absorptionM1,
+    scatteringM1: c.scatteringM1,
+    scatterCollection: c.scatterCollection
+  });
+  const beamRadiusM = 0.012 + c.linkDistanceM * 0.00035;
+  const geometricCapture = captureGeometry(c.eveOffsetM, c.eveApertureMm, beamRadiusM);
+
+  // Relative powers are normalized to launched optical power. In an air-core
+  // jacket the useful axial beam remains in air; only the explicitly modelled
+  // side-leakage path crosses the water. Open-end access bypasses the jacket.
+  let bobPowerFraction = 1;
+  let evePowerFraction;
+  if (c.design === "baseline") {
+    // Same assumed side-leakage and end-access geometry as the jacket case,
+    // but without the water layer between the leak and Eve.
+    evePowerFraction = c.sideLeakageFraction * geometricCapture + c.endAccessFraction;
+  } else if (c.design === "jacket") {
+    const sidePath = c.sideLeakageFraction * water.externalCollection * geometricCapture;
+    const endBypass = c.endAccessFraction;
+    evePowerFraction = sidePath + endBypass;
+  } else {
+    // Water-core path: Beer-Lambert attenuation acts over the full link length.
+    const coreDistanceMm = c.linkDistanceM * 1000;
+    const coreWater = waterLayerTransmission({
+      thicknessMm: coreDistanceMm,
+      absorptionM1: c.absorptionM1,
+      scatteringM1: c.scatteringM1,
+      scatterCollection: 0
+    });
+    bobPowerFraction = coreWater.ballistic * water.interfaceTransmission;
+    // External observer is modelled as weak side-coupling plus exposed-end bypass.
+    evePowerFraction = c.sideLeakageFraction * geometricCapture + c.endAccessFraction;
+  }
+  bobPowerFraction = clamp(bobPowerFraction, 0, 1);
+  evePowerFraction = clamp(evePowerFraction, 0, 1);
+
+  const bobBer = estimateBer(bobPowerFraction, c.noiseStd, c.bits, c.seed);
+  const eveBer = estimateBer(evePowerFraction, c.noiseStd, c.bits, c.seed);
+  return {
+    design: c.design,
+    thicknessMm: c.thicknessMm,
+    bits: c.bits,
+    bobPowerFraction,
+    evePowerFraction,
+    bobBer,
+    eveBer,
+    eveBitRecovery: 1 - eveBer,
+    geometricCapture,
+    water,
+    eveToBobPowerRatio: bobPowerFraction > 0 ? evePowerFraction / bobPowerFraction : null,
+    modelNotes: [
+      "Air-core jacket leaves the axial legitimate beam in air; only configured side leakage crosses the water.",
+      "End-access leakage bypasses the water jacket.",
+      "Water attenuation is Beer-Lambert plus a small configured scattered-light collection term.",
+      "BER is a seeded OOK-like Monte Carlo proxy, not a calibrated receiver or security proof."
+    ]
+  };
+}
+
+export function runWaterComparison(config = {}) {
+  return ["baseline", "jacket", "watercore"].map((design, index) =>
+    simulateWaterSecurity({ ...config, design, seed: (config.seed ?? 20261205) + index * 7919 })
+  );
+}
+
+export function runThicknessSweep(config = {}, thicknessesMm = [0.2, 0.5, 1, 2, 5, 10]) {
+  return thicknessesMm.map((thicknessMm) =>
+    simulateWaterSecurity({ ...config, design: "jacket", thicknessMm })
+  );
+}
