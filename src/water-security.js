@@ -261,6 +261,7 @@ export function simulateWaterSecurity(input = {}) {
   // side-leakage path crosses the water. Open-end access bypasses the jacket.
   let bobPowerFraction = 1;
   let evePowerFraction;
+  let evePowerStandardError = 0;
   if (c.design === "baseline") {
     // Same assumed side-leakage and end-access geometry as the jacket case,
     // but without the water layer between the leak and Eve.
@@ -269,6 +270,9 @@ export function simulateWaterSecurity(input = {}) {
     const sidePath = c.sideLeakageFraction * transport.eveCapturedFraction * geometricCapture;
     const endBypass = c.endAccessFraction;
     evePowerFraction = sidePath + endBypass;
+    // Propagate the binomial Monte Carlo uncertainty in Eve angular capture
+    // through the configured side-leakage and geometric-capture factors.
+    evePowerStandardError = c.sideLeakageFraction * geometricCapture * transport.captureStandardError;
   } else {
     // Water-core path: Beer-Lambert attenuation acts over the full link length.
     const coreDistanceMm = c.linkDistanceM * 1000;
@@ -293,6 +297,8 @@ export function simulateWaterSecurity(input = {}) {
     bits: c.bits,
     bobPowerFraction,
     evePowerFraction,
+    evePowerStandardError,
+    evePowerCi95: { lower: Math.max(0, evePowerFraction - 1.96 * evePowerStandardError), upper: Math.min(1, evePowerFraction + 1.96 * evePowerStandardError) },
     bobBer,
     eveBer,
     eveBitRecovery: 1 - eveBer,
