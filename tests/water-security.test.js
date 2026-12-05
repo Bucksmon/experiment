@@ -90,7 +90,7 @@ test("slab rejects non-finite physical inputs", () => {
 test("zero-scattering, zero-absorption slab remains deterministic and lossless apart from Fresnel reflection", () => {
   const result = simulateWaterSlab({ thicknessMm: 3, absorptionM1: 0, scatteringM1: 0, photonPackets: 12000, maxEveAngleDeg: 90, seed: 123 });
   assert.equal(result.absorbedFraction, 0);
-  assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction - 1) < 1e-9);
+  assert.ok(Math.abs(result.outerTransmittedFraction + result.returnedToCoreFraction + result.entryReflectedFraction + result.absorbedFraction + result.truncatedFraction - 1) < 1e-9);
   assert.ok(result.outerTransmittedFraction > 0.95);
 });
 
@@ -111,6 +111,7 @@ test("entry reflections are not misreported as photons returned through the inne
   const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 20000, maxEveAngleDeg: 90, seed: 19 });
   assert.ok(result.entryReflectedFraction > 0);
   assert.equal(result.returnedToCoreFraction, 0);
+  assert.ok(result.entryReflectedFraction > 0);
   const total = result.outerTransmittedFraction + result.returnedToCoreFraction + result.entryReflectedFraction + result.absorbedFraction + result.truncatedFraction;
   assert.ok(Math.abs(total - 1) < 1e-9);
 });
