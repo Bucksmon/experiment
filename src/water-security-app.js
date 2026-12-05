@@ -2,8 +2,8 @@ import { runWaterComparison, runThicknessSweep, simulateWaterSecurity } from "./
 
 const $ = id => document.getElementById(id);
 const defaults = {
-  thickness: 2, incidence: 0, spread: 0, absorption: 0.05, scattering: 0.1,
-  leak: 2, end: 1, offset: 4, aperture: 10, noise: 0.06, bits: 12000
+  thickness: 2, incidence: 0, spread: 0, absorption: 0.05, scattering: 10,
+  leak: 10, end: 0.1, offset: 1, aperture: 10, noise: 0.06, bits: 12000
 };
 const thicknesses = [0.2, 0.5, 1, 2, 5, 10, 15, 20];
 const requiredIds = [
@@ -217,6 +217,30 @@ function renderRun(result) {
     ". Planar slab Monte Carlo, not a cylindrical full-wave optical model.";
 }
 
+function renderSweepAssumptions(results) {
+  if (!results || results.length === 0) {
+    $("assumptions").textContent = "No thickness-study results are available yet.";
+    return;
+  }
+  const sorted = [...results].sort((a, b) => a.thicknessMm - b.thicknessMm);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const delta = last.evePowerFraction - first.evePowerFraction;
+  const relative = first.evePowerFraction > 0 ? (delta / first.evePowerFraction) * 100 : null;
+  const side = last.eveSideLeakagePowerFraction ?? 0;
+  const bypass = last.eveEndBypassPowerFraction ?? 0;
+  const packets = last.transport?.photonPackets ?? "unknown";
+  $("assumptions").textContent =
+    "Thickness study: " + first.thicknessMm.toFixed(1) + "–" + last.thicknessMm.toFixed(1) +
+    " mm; " + packets + " photon packets per point. Eve power changed by " +
+    (delta * 100).toFixed(5) + " percentage points (" +
+    (relative === null ? "relative change unavailable" : relative.toFixed(2) + "%") +
+    ") across the sweep. At the thickest point, estimated side-leakage contribution is " +
+    (side * 100).toFixed(5) + "% and exposed-end bypass is " + (bypass * 100).toFixed(5) +
+    "%. End bypass does not pass through the water. Monte Carlo interval reflects sampling only; " +
+    "the planar-slab geometry and assumed leakage fractions remain model limitations.";
+}
+
 function saveExport(action, config, results) {
   lastExport = { action, config: { ...config }, results: [...results], createdAt: new Date().toISOString() };
   $("export").disabled = false;
@@ -233,7 +257,8 @@ function exportCsv() {
     "side_leakage_fraction", "end_access_fraction", "eve_offset_m",
     "eve_aperture_mm", "noise_std", "bits", "photon_packets", "design",
     "bob_power_fraction", "eve_power_fraction", "eve_power_ci95_lower",
-    "eve_power_ci95_upper", "bob_ber", "eve_ber", "slab_outer_transmission",
+    "eve_power_ci95_upper", "eve_side_leakage_power_fraction", "eve_end_bypass_power_fraction",
+    "bob_ber", "eve_ber", "slab_outer_transmission",
     "eve_angular_capture", "entry_reflected_fraction", "returned_inner_fraction",
     "absorbed_fraction", "truncated_fraction"
   ];
@@ -245,7 +270,9 @@ function exportCsv() {
       c.scatteringM1, c.incidentAngleDeg, c.incidentAngleSpreadDeg, c.sideLeakageFraction,
       c.endAccessFraction, c.eveOffsetM, c.eveApertureMm, c.noiseStd, c.bits,
       result.transport?.photonPackets ?? c.photonPackets, result.design || "jacket", result.bobPowerFraction,
-      result.evePowerFraction, ci.lower, ci.upper, result.bobBer, result.eveBer,
+      result.evePowerFraction, ci.lower, ci.upper,
+      result.eveSideLeakagePowerFraction ?? "", result.eveEndBypassPowerFraction ?? "",
+      result.bobBer, result.eveBer,
       result.transport?.outerTransmittedFraction ?? "", result.transport?.eveCapturedFraction ?? "",
       result.transport?.entryReflectedFraction ?? "", result.transport?.returnedToCoreFraction ?? "",
       result.transport?.absorbedFraction ?? "", result.transport?.truncatedFraction ?? ""
@@ -298,6 +325,7 @@ function handleResult(action, config, result) {
   } else if (action === "sweep") {
     drawChart(result);
     renderRows(result, true);
+    renderSweepAssumptions(result);
     $("interpretation").textContent =
       "Thickness study completed. Each point is a separate simulation at the listed jacket thickness. Error bars show the approximate 95% Monte Carlo interval for Eve's estimated received power. Overlapping intervals or a nearly flat curve mean this model does not resolve a meaningful thickness effect at the selected coefficients.";
     saveExport("thickness-study", config, result);
@@ -305,6 +333,7 @@ function handleResult(action, config, result) {
   } else if (action === "initial") {
     drawChart(result.sweep);
     renderRun(result.current);
+    renderSweepAssumptions(result.sweep);
     saveExport("initial-thickness-study", config, result.sweep);
     setStatus("Ready. Run an experiment, compare designs or run the thickness study.");
   }
