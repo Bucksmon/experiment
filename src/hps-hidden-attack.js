@@ -41,6 +41,7 @@ function* canonicalCandidates(n,m,q,maxCandidates) {
 }
 
 export function runHiddenHpsExhaustiveAttack(instance,options={}){
+  const startedAt=performance.now();
   validateHpsInstance(instance);
   const {n,m,q}=instance;
   const trainingCopies=options.trainingCopies??2000;
@@ -86,6 +87,7 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
     trainingLogLikelihood:best?.trainingLogLikelihood??null,
     heldOutLogLikelihood:evaluationLogLikelihood,
       heldOutAverageNegativeLogLikelihood:best?-evaluationLogLikelihood/evaluationCopies:null,
+    elapsedMilliseconds:performance.now()-startedAt,
     caveat:"Exponential classical baseline for small instances. It enumerates a canonicalized subset of all HPS parameterizations with at most m nonzero distinct Z terms. It uses no state-vector amplitudes as learner input; state-vector simulation is used only to generate measurement distributions and evaluate the verifier."
   };
 }
