@@ -44,7 +44,6 @@ function run() {
   $("eve-power").textContent=pct(result.evePowerFraction);
   $("bob-ber").textContent=pct(result.bobBer);
   $("eve-ber").textContent=pct(result.eveBer);
-  const improvement=result.eveBer-result.bobBer;
   $("interpretation").textContent="Bob decodes with "+pct(result.bobBer)+" bit error; Eve decodes with "+pct(result.eveBer)+". The water layer's calculated ballistic transmission is "+pct(result.water.ballistic)+". The jacket does not attenuate the axial air-core beam in this model; it only affects the assumed side-leakage path. Exposed-end access bypasses it.";
   renderRows(runWaterComparison(c));
   $("assumptions").textContent="Water extinction coefficient: "+result.water.extinctionM1.toFixed(3)+" m⁻¹. Ballistic transmission through the selected layer: "+result.water.ballistic.toFixed(6)+". Scattered-light collection term: "+result.water.collectedScatter.toFixed(6)+". Interface-pair transmission: "+result.water.interfaceTransmission.toFixed(4)+". Eve/Bob received-power ratio: "+(result.eveToBobPowerRatio??0).toFixed(6)+".";
@@ -54,7 +53,7 @@ function sweep() {
   const c=config();
   const results=runThicknessSweep(c,[0.2,0.5,1,2,5,10,15,20]);
   drawChart(results);
-  $("comparison").innerHTML=results.map(r=>"<tr><td>"+r.water && r.design+"</td><td>"+pct(r.bobPowerFraction)+"</td><td>"+pct(r.evePowerFraction)+"</td><td>"+pct(r.bobBer)+"</td><td>"+pct(r.eveBer)+"</td></tr>").join("");
+  $("comparison").innerHTML=results.map(r=>"<tr><td>"+r.thicknessMm.toFixed(1)+" mm jacket</td><td>"+pct(r.bobPowerFraction)+"</td><td>"+pct(r.evePowerFraction)+"</td><td>"+pct(r.bobBer)+"</td><td>"+pct(r.eveBer)+"</td></tr>").join("");
   $("interpretation").textContent="Thickness sweep completed. Compare Eve's power across the rows. With clear-water coefficients and millimetre-scale thickness, Beer–Lambert attenuation is expected to be very small. A larger effect under highly turbid settings must be weighed against scattering and practical reliability.";
 }
 for(const id of Object.keys(defaults)) $(id).addEventListener("input",()=>{sync();});
