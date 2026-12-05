@@ -57,10 +57,12 @@ test("X-basis sampling is deterministic and conserves shot count", () => {
 });
 
 test("HPS t-design bound enforces q > 2t and computes theorem parameter", () => {
-  const result = hpsDesignBound({ n: 8, t: 3, epsilon: 0.01, q: 8 });
+  const result = hpsDesignBound({ n: 8, m: 100, t: 3, epsilon: 0.01, q: 8 });
   assert.equal(result.angleDiscretizationCondition, true);
+  assert.equal(result.termCountCondition, true);
+  assert.equal(result.sufficientParameters, true);
   assert.equal(result.minimumM, Math.ceil(2 * 3 * (2 * 8 * 3 + Math.log(100))));
-  assert.equal(hpsDesignBound({ n: 8, t: 3, epsilon: 0.01, q: 6 }).sufficientParameters, false);
+  assert.equal(hpsDesignBound({ n: 8, m: 100, t: 3, epsilon: 0.01, q: 6 }).sufficientParameters, false);
 });
 
 test("HPS gate estimate accounts for parity network and identity terms", () => {

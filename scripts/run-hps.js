@@ -12,7 +12,7 @@ const instance = generateHpsInstance({ n, m, q, seed: 20261205 });
 const probabilities = hpsXBasisProbabilities(instance);
 const counts = sampleHpsXMeasurements(probabilities, shots, mulberry32(20261205));
 const nonzero = Array.from(counts).filter(x => x > 0).length;
-const design = hpsDesignBound({ n, t, epsilon: 0.01, q });
+const design = hpsDesignBound({ n, m, t, epsilon: 0.01, q });
 console.log(JSON.stringify({
   experiment: "Hamiltonian Phase State reference simulator",
   model: "classical state-vector and Walsh-Hadamard simulation; not quantum hardware",

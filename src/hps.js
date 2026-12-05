@@ -52,15 +52,19 @@ export function generateHpsInstance(options = {}) {
   return { n, m, q, seed, architecture, angleIndices };
 }
 
-export function hpsPhaseForBasis(instance, basisIndex) {
-  validateHpsInstance(instance);
-  assertInt(basisIndex, "basisIndex", 0, (2 ** instance.n) - 1);
+function phaseForBasisUnchecked(instance, basisIndex) {
   let phase = 0;
   for (let i = 0; i < instance.m; i++) {
     const eigenvalue = popcount32(instance.architecture[i] & basisIndex) % 2 === 0 ? 1 : -1;
     phase += (2 * Math.PI * instance.angleIndices[i] / instance.q) * eigenvalue;
   }
   return phase;
+}
+
+export function hpsPhaseForBasis(instance, basisIndex) {
+  validateHpsInstance(instance);
+  assertInt(basisIndex, "basisIndex", 0, (2 ** instance.n) - 1);
+  return phaseForBasisUnchecked(instance, basisIndex);
 }
 
 export function hpsStateVector(instance) {
@@ -70,7 +74,7 @@ export function hpsStateVector(instance) {
   const re = new Float64Array(dimension);
   const im = new Float64Array(dimension);
   for (let x = 0; x < dimension; x++) {
-    const phase = hpsPhaseForBasis(instance, x);
+    const phase = phaseForBasisUnchecked(instance, x);
     re[x] = scale * Math.cos(phase);
     im[x] = scale * Math.sin(phase);
   }
@@ -147,18 +151,22 @@ export function sampleHpsXMeasurements(probabilities, shots, random = Math.rando
   return counts;
 }
 
-export function hpsDesignBound({ n, t, epsilon, q }) {
+export function hpsDesignBound({ n, m, t, epsilon, q }) {
   assertInt(n, "n", 1);
   assertInt(t, "t", 1);
   if (!(Number.isFinite(epsilon) && epsilon > 0 && epsilon < 1)) {
     throw new RangeError("epsilon must be between 0 and 1");
   }
   assertInt(q, "q", 1);
+  if (m !== undefined) assertInt(m, "m", 0);
   const minimumM = Math.ceil(2 * t * (2 * n * t + Math.log(1 / epsilon)));
+  const angleDiscretizationCondition = q > 2 * t;
+  const termCountCondition = m !== undefined && m >= minimumM;
   return {
-    n, t, epsilon, q, minimumM,
-    angleDiscretizationCondition: q > 2 * t,
-    sufficientParameters: q > 2 * t,
+    n, m: m ?? null, t, epsilon, q, minimumM,
+    angleDiscretizationCondition,
+    termCountCondition,
+    sufficientParameters: angleDiscretizationCondition && termCountCondition,
     theorem: "TQC 2025, Theorem 5 / Corollary 6: sufficient approximate diagonal/state t-design parameter bound",
     caveat: "This is a sufficient theorem-derived design condition, not a proof that a finite implementation is cryptographically secure."
   };
