@@ -68,4 +68,7 @@ $("run").addEventListener("click",()=>{const result=run();drawChart(runThickness
 $("sweep").addEventListener("click",sweep);
 $("compare").addEventListener("click",compare);
 for(const [id,value] of Object.entries(defaults)) $(id).value=value;
-sync();run();
+sync();
+const initialResult=run();
+renderRows([initialResult]);
+drawChart([initialResult]);
