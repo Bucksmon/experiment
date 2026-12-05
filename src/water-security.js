@@ -139,6 +139,7 @@ export function simulateWaterSecurity(input = {}) {
   const eveBer = estimateBer(evePowerFraction, c.noiseStd, c.bits, c.seed);
   return {
     design: c.design,
+    thicknessMm: c.thicknessMm,
     bits: c.bits,
     bobPowerFraction,
     evePowerFraction,
