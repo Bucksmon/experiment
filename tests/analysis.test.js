@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mulberry32, prepareState, sampleMeasurements, scoreCandidateStructured } from "../src/quantum.js";
+import { mulberry32, prepareState, sampleMeasurements, sampleMeasurementsSparse, scoreCandidateStructured } from "../src/quantum.js";
 import { analyzeMeasurementFamily, recoverByCoordinateDescent, runAttackTrials } from "../src/analysis.js";
 
 test("family analysis enumerates every label and reports a finite distance", () => {
@@ -58,4 +58,25 @@ test("structured transfer-matrix scorer matches full state-vector probabilities"
     assert.ok(Math.abs(structured.logLikelihood - direct) < 1e-8, `qubits=${qubits}`);
     assert.equal(structured.shots, shots);
   }
+});
+
+test("sparse structured scorer matches dense state-vector likelihood", () => {
+  const qubits = 6, secret = "101101";
+  const spec = { qubits, baseAngle: .61, bitAngle: .83, phase: .37 };
+  const probabilities = prepareState(secret, spec);
+  const dense = sampleMeasurements(probabilities, 3000, mulberry32(901), .03);
+  const sparse = new Map(Array.from(dense, (count, outcome) => [outcome, count]).filter((entry) => entry[1] > 0));
+  const a = scoreCandidateStructured(secret, dense, spec);
+  const b = scoreCandidateStructured(secret, sparse, spec);
+  assert.ok(Math.abs(a.logLikelihood - b.logLikelihood) < 1e-9);
+  assert.equal(a.shots, b.shots);
+  assert.equal(b.distinctOutcomes, sparse.size);
+});
+
+test("sparse measurement sampler conserves shots and matches deterministic replay", () => {
+  const probabilities = prepareState("1010", { qubits: 4 });
+  const a = sampleMeasurementsSparse(probabilities, 2000, mulberry32(19), .02);
+  const b = sampleMeasurementsSparse(probabilities, 2000, mulberry32(19), .02);
+  assert.deepEqual([...a], [...b]);
+  assert.equal([...a.values()].reduce((x,y)=>x+y,0), 2000);
 });

@@ -97,6 +97,28 @@ export function sampleMeasurements(probabilities, shots, random = Math.random, n
   return counts;
 }
 
+export function sampleMeasurementsSparse(probabilities, shots, random = Math.random, noise = 0) {
+  if (!Number.isInteger(shots) || shots < 1) throw new RangeError("shots must be a positive integer");
+  if (!(noise >= 0 && noise <= 1)) throw new RangeError("noise must be between 0 and 1");
+  const cumulative = new Float64Array(probabilities.length);
+  let sum = 0;
+  for (let i = 0; i < probabilities.length; i++) { sum += probabilities[i]; cumulative[i] = sum; }
+  const counts = new Map();
+  for (let shot = 0; shot < shots; shot++) {
+    const x = random();
+    let lo = 0, hi = cumulative.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >>> 1; if (x <= cumulative[mid]) hi = mid; else lo = mid + 1; }
+    let outcome = lo;
+    if (noise > 0) {
+      for (let bit = 0; bit < Math.log2(probabilities.length); bit++) {
+        if (random() < noise) outcome ^= 2 ** bit;
+      }
+    }
+    counts.set(outcome, (counts.get(outcome) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export function scoreCandidate(probabilities, counts) {
   let score = 0, shots = 0;
   for (let i = 0; i < counts.length; i++) {
@@ -119,16 +141,15 @@ export function scoreCandidateStructured(secret, counts, spec = {}) {
   const qubits = spec.qubits ?? secret.length;
   if (!Number.isInteger(qubits) || qubits < 1 || qubits > 16) throw new RangeError("qubits must be between 1 and 16");
   validateSecret(secret, qubits);
-  if (counts.length !== 2 ** qubits) throw new RangeError("counts length must equal 2^qubits");
+  if (!(counts instanceof Map) && counts.length !== 2 ** qubits) throw new RangeError("counts length must equal 2^qubits");
 
   const baseAngle = spec.baseAngle ?? 0.61;
   const bitAngle = spec.bitAngle ?? 0.83;
   const phase = spec.phase ?? 0.37;
   let logLikelihood = 0, shots = 0, distinctOutcomes = 0;
 
-  for (let outcome = 0; outcome < counts.length; outcome++) {
-    const count = counts[outcome];
-    if (!count) continue;
+  const entries = counts instanceof Map ? counts.entries() : Array.from(counts, (count, outcome) => [outcome, count]).filter((entry) => entry[1] > 0);
+  for (const [outcome, count] of entries) {
     distinctOutcomes++;
     let stateRe = [1, 0], stateIm = [0, 0];
 

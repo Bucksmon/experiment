@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { mulberry32, prepareState, sampleMeasurements, scoreCandidate, recoverByExhaustiveSearch } from "../src/quantum.js";
+import { mulberry32, prepareState, sampleMeasurementsSparse, recoverByExhaustiveSearch } from "../src/quantum.js";
 import { recoverByCoordinateDescent } from "../src/analysis.js";
 
 const DEFAULT_TRIALS = 100;
@@ -54,16 +54,16 @@ for (const config of configurations) {
     const random = mulberry32(MASTER_SEED + trialIndex * 7919);
     const secret = labelFromRandom(config.qubits, random);
     const spec = { qubits:config.qubits, baseAngle:0.61, bitAngle:config.bitAngle, phase:config.phase };
-    const counts = sampleMeasurements(prepareState(secret,spec), config.shots, random, config.noise);
+    const sparseCounts = sampleMeasurementsSparse(prepareState(secret,spec), config.shots, random, config.noise);
 
     const localStart = performance.now();
-    const local = recoverByCoordinateDescent(counts,spec,{restarts:RESTARTS,maxPasses:config.qubits*3,random});
+    const local = recoverByCoordinateDescent(sparseCounts,spec,{restarts:RESTARTS,maxPasses:config.qubits*3,random});
     const localMs = performance.now()-localStart;
 
     let exhaustiveCorrect = null, exhaustiveMs = null;
     if (config.qubits <= 8) {
       const exactStart = performance.now();
-      const exact = recoverByExhaustiveSearch(counts,spec);
+      const denseCounts = new Uint32Array(2 ** config.qubits);\n      for (const [outcome,count] of sparseCounts) denseCounts[outcome] = count;\n      const exact = recoverByExhaustiveSearch(denseCounts,spec);
       exhaustiveMs = performance.now()-exactStart;
       exhaustiveCorrect = exact.best?.secret === secret;
     }
