@@ -114,7 +114,9 @@ export function simulateWaterSecurity(input = {}) {
   let bobPowerFraction = 1;
   let evePowerFraction;
   if (c.design === "baseline") {
-    evePowerFraction = geometricCapture;
+    // Same assumed side-leakage and end-access geometry as the jacket case,
+    // but without the water layer between the leak and Eve.
+    evePowerFraction = c.sideLeakageFraction * geometricCapture + c.endAccessFraction;
   } else if (c.design === "jacket") {
     const sidePath = c.sideLeakageFraction * water.externalCollection * geometricCapture;
     const endBypass = c.endAccessFraction;
