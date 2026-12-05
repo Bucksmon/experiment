@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="AirShield water-jacket optical security experiment">
+<title>AirShield — Water Boundary Experiment</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+.research-nav{display:flex;gap:14px;align-items:center}.research-nav a{color:var(--cyan);text-decoration:none;font:10px var(--mono)}
+.research-grid{display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start}
+.research-controls,.research-results{padding:20px}.research-controls{position:sticky;top:86px}
+.research-controls input{width:100%;accent-color:var(--cyan)}.research-controls .field{margin:17px 0}
+.research-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.result-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:15px}.result-table th,.result-table td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}.result-table th{color:var(--cyan);font:9px var(--mono)}.result-table td{color:#c2cede}
+.insight{border-left:3px solid var(--cyan);padding:12px 14px;background:#0a1421;color:#b9c8d9;line-height:1.65;margin:15px 0}
+.assumption{color:#e4bd7a;font-size:11px;line-height:1.7}.sweep{margin-top:18px}.sweep canvas{width:100%;height:210px;display:block;background:#091321;border:1px solid var(--line);border-radius:8px}
+@media(max-width:850px){.research-grid{grid-template-columns:1fr}.research-controls{position:static}.research-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark">A</span><span>AIRSHIELD <small>OPTICAL SECURITY LAB</small></span></a><nav class="research-nav"><a href="./">MAIN SIMULATOR</a><a href="https://github.com/Bucksmon/experiment" target="_blank" rel="noreferrer">SOURCE ↗</a></nav></header>
+<main class="shell">
+<section class="intro"><div><div class="eyebrow">RESEARCH EXPERIMENT / 02</div><h1>Does water around a beam<br><em>reduce interception?</em></h1><p>This experiment isolates the original hypothesis: an air-core optical link surrounded by a water layer. It distinguishes side leakage through water from exposed-end access that bypasses the jacket.</p></div><div class="intro-tag"><span>MODEL</span><strong>Beer–Lambert + OOK proxy</strong><span class="tag-muted">SIMULATED, NOT MEASURED</span></div></section>
+<section class="research-grid">
+<aside class="panel research-controls">
+<div class="panel-heading"><div><span class="eyebrow">EXPERIMENT PARAMETERS</span><h2>Configure the boundary</h2></div></div>
+<label class="field">Water jacket thickness <output id="thickness-out">2.0 mm</output><input id="thickness" type="range" min="0.2" max="20" value="2" step="0.2"></label>
+<label class="field">Water absorption coefficient <output id="absorption-out">0.05 m⁻¹</output><input id="absorption" type="range" min="0" max="10" value="0.05" step="0.05"></label>
+<label class="field">Water scattering coefficient <output id="scattering-out">0.10 m⁻¹</output><input id="scattering" type="range" min="0" max="500" value="0.1" step="0.1"></label>
+<label class="field">Fraction of signal leaking sideways <output id="leak-out">2%</output><input id="leak" type="range" min="0" max="50" value="2" step="0.5"></label>
+<label class="field">Exposed-end bypass fraction <output id="end-out">1%</output><input id="end" type="range" min="0" max="50" value="1" step="0.5"></label>
+<label class="field">Eve receiver offset <output id="offset-out">4 cm</output><input id="offset" type="range" min="0" max="30" value="4" step="0.5"></label>
+<label class="field">Eve aperture <output id="aperture-out">10 mm</output><input id="aperture" type="range" min="1" max="50" value="10" step="1"></label>
+<label class="field">Receiver noise (amplitude) <output id="noise-out">0.06</output><input id="noise" type="range" min="0.01" max="0.3" value="0.06" step="0.01"></label>
+<label class="field">Bits per trial <select id="bits"><option value="2000">2,000</option><option value="12000" selected>12,000</option><option value="50000">50,000</option></select></label>
+<div class="control-actions"><button id="run" class="primary-btn">Run experiment</button><button id="sweep" class="secondary-btn">Thickness sweep</button></div>
+<p class="micro-note">Defaults are illustrative model inputs. The optical coefficients must be replaced with measured values for a specified water sample and wavelength.</p>
+</aside>
+<div class="main-column">
+<section class="panel research-results">
+<div class="panel-heading"><div><span class="eyebrow">CURRENT RUN</span><h2>Legitimate receiver vs eavesdropper</h2></div><span class="lab-tag">SEEDED REPEATABLE TRIAL</span></div>
+<div class="research-metrics">
+<article class="metric-card"><span>BOB POWER</span><strong id="bob-power">—</strong><small>Relative to launched power</small></article>
+<article class="metric-card"><span>EVE POWER</span><strong id="eve-power">—</strong><small>Relative to launched power</small></article>
+<article class="metric-card"><span>BOB BIT ERROR</span><strong id="bob-ber">—</strong><small>Monte Carlo OOK proxy</small></article>
+<article class="metric-card"><span>EVE BIT ERROR</span><strong id="eve-ber">—</strong><small>Monte Carlo OOK proxy</small></article>
+</div>
+<div class="insight" id="interpretation">Run the experiment. The important result is whether the water layer changes Eve's ability to decode while preserving Bob's ability to decode.</div>
+<table class="result-table"><thead><tr><th>GEOMETRY</th><th>BOB POWER</th><th>EVE POWER</th><th>BOB BER</th><th>EVE BER</th></tr></thead><tbody id="comparison"></tbody></table>
+<div class="sweep"><div class="panel-heading"><div><span class="eyebrow">PARAMETER STUDY</span><h2>Water thickness vs Eve's received power</h2></div></div><canvas id="chart" width="900" height="210"></canvas></div>
+<p class="assumption" id="assumptions">Model assumptions will appear here.</p>
+</section>
+<section class="panel research-results"><span class="eyebrow">HOW TO INTERPRET THIS</span><h2>What this model can and cannot establish</h2>
+<div class="analysis-grid"><div class="analysis-block"><span class="subhead">MODELLED</span><p class="micro-note">Beer–Lambert ballistic attenuation through water; a configurable fraction of scattered photons collected by Eve; normal-incidence Fresnel losses; lateral collection geometry; exposed-end bypass; seeded OOK bit-decoding trial.</p></div><div class="analysis-block"><span class="subhead">NOT MODELLED YET</span><p class="micro-note">Cylindrical full-wave fields, evanescent coupling, roughness, bubbles, wavelength-dependent measured water coefficients, realistic detector electronics, coherent attacks, bends, joints, seals or attacker access to the transmitter/receiver.</p></div></div>
+<div class="disclaimer"><strong>Scientific boundary:</strong> a low Eve power estimate is not proof of confidentiality. The model assumes the side-leakage fraction and end-bypass fraction; they must be measured or justified experimentally. Water is not assumed to be a security barrier.</div>
+</section>
+</div>
+</section>
+<footer><span>AIRSHIELD / WATER BOUNDARY EXPERIMENT</span><span>Research prototype · Results are simulations, not physical measurements</span></footer>
+</main>
+<script type="module" src="./src/water-security-app.js"></script>
+</body></html>
