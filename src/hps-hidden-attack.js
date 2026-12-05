@@ -84,7 +84,7 @@ export function runHiddenHpsExhaustiveAttack(instance,options={}){
   return {
     model:"hidden architecture; X-basis copies only; exhaustive canonical hypothesis enumeration; classical maximum likelihood",
     n,m,q,trainingCopies,evaluationCopies,totalCopies:trainingCopies+evaluationCopies,
-    candidatesTested,searchComplete,fullCanonicalHypothesisCount:fullCount,
+    candidatesTested,searchComplete,fullCanonicalHypothesisCount:fullCount.toString(),
     candidateLimit:maxCandidates,
     recoveredArchitecture:best?Array.from(best.candidate.architecture):null,
     recoveredAngleIndices:best?Array.from(best.candidate.angleIndices):null,
