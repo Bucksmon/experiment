@@ -67,7 +67,7 @@ test("Monte Carlo slab is reproducible and conserves photon packet outcomes", ()
 
 test("clear, non-scattering water approaches Fresnel-limited transmission", () => {
   const result = simulateWaterSlab({ thicknessMm: 2, absorptionM1: 0, scatteringM1: 0, photonPackets: 30000, maxEveAngleDeg: 90, seed: 8 });
-  assert.ok(Math.abs(result.outerTransmittedFraction - 0.98) < 0.015);
+  assert.ok(Math.abs(result.outerTransmittedFraction - (0.98 * 0.98)) < 0.015);
 });
 
 test("narrower Eve angular acceptance cannot increase captured power", () => {
