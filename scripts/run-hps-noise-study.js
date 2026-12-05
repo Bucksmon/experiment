@@ -27,4 +27,5 @@ for (const rate of rates) {
   const meanAngleError=records.reduce((s,x)=>s+x.meanAngleErrorModuloPi,0)/records.length;
   rows.push({scenario:scenario.name,nominalRate:rate,readoutFlipX:scenario.x(rate),readoutFlipY:scenario.y(rate),repeats,copiesPerBasis,totalCopiesPerRun:2*copiesPerBasis,meanVerifierFidelity:meanFidelity,exactProjectiveRecoveryRate:exactRate,meanAngleErrorModuloPi:meanAngleError});
 }
+}
 console.log(JSON.stringify({study:"HPS public-architecture readout-noise sensitivity",model:"Independent symmetric classical readout bit flips; balanced and basis-imbalanced X/Y flip rates; no state-preparation noise; classical Monte Carlo only",n,m,q,copiesPerBasis,repeats,rows},null,2));
