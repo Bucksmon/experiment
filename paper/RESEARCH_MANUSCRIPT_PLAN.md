@@ -21,7 +21,8 @@ HPS was introduced by Bostanci, Håferkamp, Hangleiter and Poremba and published
 3. **Public-architecture attack reproduction.** Reproduce the paper's efficient recovery regime for public, full-row-rank architecture when m <= n. Apply the invertible binary coordinate transform that maps the architecture to a coordinate embedding, turning the HPS into a product of single-qubit phase states. Recover the angles from X/Y measurement statistics and quantify finite-copy, noise and discretization effects. Treat projectively equivalent angle labels correctly.
 4. **Hidden-architecture small-instance baselines.** Implement exhaustive hypothesis enumeration and carefully specified measurement-record attacks. Report candidate count, runtime, memory, verifier overlap and scaling. Never grant the attacker full state-vector access unless explicitly labeling it an unrealistic oracle upper bound.
 5. **Decision-game controls.** Separately evaluate distinguishability experiments against Haar-random controls, respecting the number of copies and measurement model. Do not infer a cryptographic break from a classical simulator's internal state access.
-6. **Finite-size design diagnostics.** Numerically test observable moment estimates for small n and t against exact Haar/design references where tractable. Clearly distinguish empirical moment estimates from the theorem's analytic trace-norm guarantee.
+6. **Restricted measurement-likelihood baseline.** For tiny hidden-architecture instances, compare an explicitly restricted X-basis classical maximum-likelihood search with the paper's information-theoretic hypothesis-selection and PGM/shadow-tomography algorithms. Do not present the restricted baseline as a reproduction of PGM or as an efficient attack.
+7. **Finite-size design diagnostics.** Numerically test observable moment estimates for small n and t against exact Haar/design references where tractable. Clearly distinguish empirical moment estimates from the theorem's analytic trace-norm guarantee.
 
 ## Falsifiable hypotheses
 
@@ -68,6 +69,12 @@ Do not call the work submission-ready until all are satisfied:
 7. Limitations, negative results and deviations from the original paper are disclosed.
 8. A quantum information/cryptography researcher reviews the formal definitions and claims before submission.
 
+## Literature update (5 December 2026)
+
+The original HPS paper already describes polynomial quantum sample complexity with exponential-time hypothesis selection, a sample-optimal pretty-good measurement in the public-architecture setting, and a classical-shadow route for estimating candidate fidelities. Thus, implementing a bounded exhaustive likelihood search is only a transparent restricted-measurement baseline, not a new learning algorithm. See Section 5.3 of the TQC 2025 paper.
+
+Carrasco et al., *Instantiating Microcrypt: Obstacles and opportunities via tailored state certification protocols*, arXiv:2609.15842 (14 September 2026), claims that if HPS assumptions hold then one-way functions exist, via one-way puzzles and tailored state-certification protocols. This revises the earlier project motivation that HPS might yield cryptography in a world without classical one-way functions. It is a recent preprint and should be assessed carefully before treating the claim as settled.
+
 ## Known risks
 
 - A faithful reproduction alone may be useful as an artifact or technical report but may not meet the novelty bar for a research paper.
@@ -81,3 +88,5 @@ Do not call the work submission-ready until all are satisfied:
 John Bostanci, Jonas Håferkamp, Dominik Hangleiter, and Alexander Poremba, “Efficient Quantum Pseudorandomness from Hamiltonian Phase States,” TQC 2025, LIPIcs 350, Article 9. https://doi.org/10.4230/LIPIcs.TQC.2025.9
 
 Full version: https://arxiv.org/abs/2410.08073
+
+Carrasco, J., Eisert, J., Ghosh, S., Hangleiter, D., Li, N. K. H. and Sweke, R. (2026). *Instantiating Microcrypt: Obstacles and opportunities via tailored state certification protocols*. arXiv:2609.15842. https://arxiv.org/abs/2609.15842
