@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090d16">
+  <meta name="description" content="AirShield: an interactive, physics-informed optical security corridor simulator.">
+  <title>AirShield — Optical Security Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">A</span><span>AIRSHIELD <small>OPTICAL SECURITY LAB</small></span></a>
+    <div class="top-actions"><span class="live-dot"></span><span id="run-status">SIMULATION PAUSED</span><a class="github-link" href="https://github.com/Bucksmon/experiment" target="_blank" rel="noreferrer">SOURCE ↗</a></div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div><div class="eyebrow">RESEARCH PROTOTYPE / 01</div><h1>Can a physical boundary<br><em>protect a beam of light?</em></h1><p>Explore optical propagation, liquid boundaries, atmospheric turbulence and interception attempts in a reproducible browser simulation.</p></div>
+      <div class="intro-tag"><span>MODEL</span><strong>2D geometric optics</strong><span class="tag-muted">NOT A SECURITY PROOF</span></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel controls">
+        <div class="panel-heading"><div><span class="eyebrow">EXPERIMENT CONTROLS</span><h2>Configure channel</h2></div><button id="reset-btn" class="icon-btn" title="Reset defaults">↺</button></div>
+        <label class="field">Optical structure
+          <select id="design">
+            <option value="baseline">Free-space baseline</option>
+            <option value="jacket">Air core + water jacket</option>
+            <option value="watercore">Water core + air cladding</option>
+          </select>
+        </label>
+        <label class="field">Attacker model
+          <select id="attack">
+            <option value="passive">Passive optical observer</option>
+            <option value="injection">Signal injection</option>
+            <option value="jamming">Optical jamming</option>
+            <option value="combined">Injection + jamming</option>
+          </select>
+        </label>
+        <div class="range-field"><div><label for="distance">Link distance</label><output id="distance-out">20 m</output></div><input id="distance" type="range" min="5" max="100" value="20" step="1"></div>
+        <div class="range-field"><div><label for="turbulence">Atmospheric turbulence</label><output id="turbulence-out">0.25</output></div><input id="turbulence" type="range" min="0" max="1" value=".25" step=".01"></div>
+        <div class="range-field"><div><label for="water">Water layer thickness</label><output id="water-out">2.0 mm</output></div><input id="water" type="range" min=".2" max="10" value="2" step=".1"></div>
+        <div class="range-field"><div><label for="wavelength">Wavelength</label><output id="wavelength-out">532 nm</output></div><input id="wavelength" type="range" min="450" max="650" value="532" step="1"></div>
+        <div class="range-field"><div><label for="eve-offset">Eve lateral offset</label><output id="eve-offset-out">12 cm</output></div><input id="eve-offset" type="range" min="1" max="40" value="12" step="1"></div>
+        <div class="range-field"><div><label for="eve-aperture">Eve receiver aperture</label><output id="eve-aperture-out">25 mm</output></div><input id="eve-aperture" type="range" min="2" max="100" value="25" step="1"></div>
+        <div class="range-field"><div><label for="sensitivity">Anomaly sensitivity</label><output id="sensitivity-out">0.65</output></div><input id="sensitivity" type="range" min=".1" max="1" value=".65" step=".01"></div>
+        <div class="control-actions"><button id="run-btn" class="primary-btn">▶ Run simulation</button><button id="step-btn" class="secondary-btn">Step</button></div>
+        <p class="micro-note">All values are illustrative model parameters. This simulator does not model a specific commercial optical link.</p>
+      </aside>
+
+      <section class="main-column">
+        <section class="panel visual-panel">
+          <div class="panel-heading visual-heading"><div><span class="eyebrow">LIVE PROPAGATION VIEW</span><h2>Optical corridor</h2></div><div class="legend"><span><i class="leg-beam"></i>Legitimate beam</span><span><i class="leg-water"></i>Water boundary</span><span><i class="leg-eve"></i>Eve</span></div></div>
+          <div class="canvas-wrap"><canvas id="scene" aria-label="Animated optical corridor simulation"></canvas><div class="canvas-overlay"><span id="scene-design">FREE-SPACE BASELINE</span><span id="scene-phase">READY</span></div></div>
+          <div class="visual-footer"><span>ALICE <b>TRANSMITTER</b></span><span class="distance-line"></span><span>BOB <b>RECEIVER</b></span></div>
+        </section>
+
+        <section class="metric-grid">
+          <article class="metric-card"><span>BOB RECEIVED POWER</span><strong id="metric-power">—</strong><small id="metric-power-note">Relative optical power</small></article>
+          <article class="metric-card"><span>EVE CAPTURED POWER</span><strong id="metric-eve">—</strong><small id="metric-eve-note">Geometric capture estimate</small></article>
+          <article class="metric-card"><span>LINK BER ESTIMATE</span><strong id="metric-ber">—</strong><small>Illustrative OOK model</small></article>
+          <article class="metric-card"><span>CHANNEL ALERT</span><strong id="metric-alert">CLEAR</strong><small id="metric-alert-note">Threshold-based monitor</small></article>
+        </section>
+
+        <section class="panel analysis-panel">
+          <div class="panel-heading"><div><span class="eyebrow">PHYSICS & SECURITY ANALYSIS</span><h2>What the model predicts</h2></div><button id="benchmark-btn" class="secondary-btn small-btn">Run comparison</button></div>
+          <div class="analysis-grid">
+            <div class="analysis-block"><span class="subhead">INTERFACE OPTICS</span><div class="stat-row"><span>Critical angle (water → air)</span><b id="critical-angle">48.75°</b></div><div class="stat-row"><span>Normal-incidence reflection</span><b id="reflectance">2.0%</b></div><div class="stat-row"><span>Water-core guiding</span><b id="guiding">—</b></div></div>
+            <div class="analysis-block"><span class="subhead">THREAT MONITOR</span><div class="stat-row"><span>Unexpected signal level</span><b id="intrusion-level">—</b></div><div class="stat-row"><span>Detection decision</span><b id="detection">—</b></div><div class="stat-row"><span>Model confidence</span><b id="confidence">—</b></div></div>
+          </div>
+          <div class="chart-wrap"><div class="chart-title"><span>CHANNEL POWER HISTORY</span><span>RELATIVE POWER · 0–1</span></div><canvas id="history" height="110"></canvas></div>
+          <div id="benchmark-results" class="benchmark-results hidden"></div>
+        </section>
+
+        <section class="panel log-panel"><div class="panel-heading"><div><span class="eyebrow">EVENT STREAM</span><h2>Simulation log</h2></div><button id="clear-log" class="text-btn">Clear</button></div><div id="event-log" class="event-log" aria-live="polite"><div class="log-entry"><time>READY</time><span>Model initialised. Start a run to generate observations.</span></div></div></section>
+      </section>
+    </section>
+    <section class="disclaimer"><strong>Scientific boundary:</strong> this is a simplified, deterministic teaching/research model. It is not a validated optical propagation solver, does not establish cryptographic secrecy, and cannot prove interception prevention. Results must be described as simulated estimates, not physical measurements.</section>
+    <footer><span>AIRSHIELD / EXPERIMENTAL BUILD</span><span>Physics-informed simulation · No external services · Runs locally in your browser</span></footer>
+  </main>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
