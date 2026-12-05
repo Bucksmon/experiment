@@ -30,7 +30,7 @@ function log(message,kind="") {
 function updatePhysicsReadout() {
   const p=validatePhysics();$("critical-angle").textContent=p.criticalAngle.toFixed(2)+"°";
   $("reflectance").textContent=(p.normalReflectance*100).toFixed(2)+"%";
-  const guided=+$("design").value==="watercore" && 58>=p.criticalAngle;
+  const guided=$("design").value==="watercore" && 58>=p.criticalAngle;
   $("guiding").textContent=$("design").value==="watercore"?(guided?"TIR condition met*":"TIR condition not met"):$("design").value==="jacket"?"No (air core)":"Not applicable";
 }
 function sample() {
