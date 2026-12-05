@@ -20,12 +20,12 @@
 <body>
 <header class="topbar"><a class="brand" href="./"><span class="brand-mark">A</span><span>AIRSHIELD <small>OPTICAL SECURITY LAB</small></span></a><nav class="research-nav"><a href="./">MAIN SIMULATOR</a><a href="https://github.com/Bucksmon/experiment" target="_blank" rel="noreferrer">SOURCE ↗</a></nav></header>
 <main class="shell">
-<section class="intro"><div><div class="eyebrow">RESEARCH EXPERIMENT / 02</div><h1>Does water around a beam<br><em>reduce interception?</em></h1><p>This experiment isolates the original hypothesis: an air-core optical link surrounded by a water layer. It distinguishes side leakage through water from exposed-end access that bypasses the jacket.</p></div><div class="intro-tag"><span>MODEL</span><strong>Beer–Lambert + OOK proxy</strong><span class="tag-muted">SIMULATED, NOT MEASURED</span></div></section>
+<section class="intro"><div><div class="eyebrow">RESEARCH EXPERIMENT / 02</div><h1>Does water around a beam<br><em>reduce interception?</em></h1><p>This experiment isolates the original hypothesis: an air-core optical link surrounded by a water layer. It distinguishes side leakage through water from exposed-end access that bypasses the jacket.</p></div><div class="intro-tag"><span>MODEL</span><strong>Monte Carlo slab transport</strong><span class="tag-muted">SIMULATED, NOT MEASURED</span></div></section>
 <section class="research-grid">
 <aside class="panel research-controls">
 <div class="panel-heading"><div><span class="eyebrow">EXPERIMENT PARAMETERS</span><h2>Configure the boundary</h2></div></div>
 <label class="field">Water jacket thickness <output id="thickness-out">2.0 mm</output><input id="thickness" type="range" min="0.2" max="20" value="2" step="0.2"></label>
-<label class="field">Water absorption coefficient <output id="absorption-out">0.05 m⁻¹</output><input id="absorption" type="range" min="0" max="10" value="0.05" step="0.05"></label>
+<label class="field">Leakage ray incidence angle <output id="incidence-out">0°</output><input id="incidence" type="range" min="0" max="85" value="0" step="1"></label>\n<label class="field">Incident angle spread <output id="spread-out">0°</output><input id="spread" type="range" min="0" max="20" value="0" step="1"></label>\n<label class="field">Water absorption coefficient <output id="absorption-out">0.05 m⁻¹</output><input id="absorption" type="range" min="0" max="10" value="0.05" step="0.05"></label>
 <label class="field">Water scattering coefficient <output id="scattering-out">0.10 m⁻¹</output><input id="scattering" type="range" min="0" max="500" value="0.1" step="0.1"></label>
 <label class="field">Fraction of signal leaking sideways <output id="leak-out">2%</output><input id="leak" type="range" min="0" max="50" value="2" step="0.5"></label>
 <label class="field">Exposed-end bypass fraction <output id="end-out">1%</output><input id="end" type="range" min="0" max="50" value="1" step="0.5"></label>
