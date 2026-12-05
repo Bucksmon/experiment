@@ -261,14 +261,20 @@ export function simulateWaterSecurity(input = {}) {
   // side-leakage path crosses the water. Open-end access bypasses the jacket.
   let bobPowerFraction = 1;
   let evePowerFraction;
+  let eveSideLeakagePowerFraction = 0;
+  let eveEndBypassPowerFraction = 0;
   let evePowerStandardError = 0;
   if (c.design === "baseline") {
     // Same assumed side-leakage and end-access geometry as the jacket case,
     // but without the water layer between the leak and Eve.
-    evePowerFraction = c.sideLeakageFraction * geometricCapture + c.endAccessFraction;
+    eveSideLeakagePowerFraction = c.sideLeakageFraction * geometricCapture;
+    eveEndBypassPowerFraction = c.endAccessFraction;
+    evePowerFraction = eveSideLeakagePowerFraction + eveEndBypassPowerFraction;
   } else if (c.design === "jacket") {
     const sidePath = c.sideLeakageFraction * transport.eveCapturedFraction * geometricCapture;
     const endBypass = c.endAccessFraction;
+    eveSideLeakagePowerFraction = sidePath;
+    eveEndBypassPowerFraction = endBypass;
     evePowerFraction = sidePath + endBypass;
     // Propagate the binomial Monte Carlo uncertainty in Eve angular capture
     // through the configured side-leakage and geometric-capture factors.
@@ -284,7 +290,9 @@ export function simulateWaterSecurity(input = {}) {
     });
     bobPowerFraction = coreWater.ballistic * water.interfaceTransmission;
     // External observer is modelled as weak side-coupling plus exposed-end bypass.
-    evePowerFraction = c.sideLeakageFraction * geometricCapture + c.endAccessFraction;
+    eveSideLeakagePowerFraction = c.sideLeakageFraction * geometricCapture;
+    eveEndBypassPowerFraction = c.endAccessFraction;
+    evePowerFraction = eveSideLeakagePowerFraction + eveEndBypassPowerFraction;
   }
   bobPowerFraction = clamp(bobPowerFraction, 0, 1);
   evePowerFraction = clamp(evePowerFraction, 0, 1);
@@ -297,6 +305,8 @@ export function simulateWaterSecurity(input = {}) {
     bits: c.bits,
     bobPowerFraction,
     evePowerFraction,
+    eveSideLeakagePowerFraction,
+    eveEndBypassPowerFraction,
     evePowerStandardError,
     evePowerCi95: { lower: Math.max(0, evePowerFraction - 1.96 * evePowerStandardError), upper: Math.min(1, evePowerFraction + 1.96 * evePowerStandardError) },
     bobBer,

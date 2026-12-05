@@ -36,3 +36,23 @@ test("worker handles run, geometry comparison, thickness sweep and initial rende
   }
   assert.match(worker, /action: "progress"/);
 });
+
+
+test("thickness sweep renders its parameter-specific assumptions and contribution breakdown", () => {
+  assert.match(app, /function renderSweepAssumptions\(results\)/);
+  assert.match(app, /renderSweepAssumptions\(result\)/);
+  assert.match(app, /eveSideLeakagePowerFraction/);
+  assert.match(app, /eveEndBypassPowerFraction/);
+  assert.match(html, /id="assumptions"[^>]*>Run the thickness study/);
+});
+
+
+test("demonstration defaults are consistent and do not let end bypass dominate the study", () => {
+  assert.match(html, /id="scattering"[^>]*value="10"/);
+  assert.match(html, /id="leak"[^>]*value="10"/);
+  assert.match(html, /id="end"[^>]*value="0\.1"/);
+  assert.match(html, /id="offset"[^>]*value="1"/);
+  assert.match(app, /scattering: 10/);
+  assert.match(app, /leak: 10, end: 0\.1, offset: 1/);
+  assert.match(html, /illustrative, deliberately more thickness-sensitive turbid-water scenario/);
+});
