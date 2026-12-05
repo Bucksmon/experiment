@@ -24,3 +24,14 @@ test("hidden attack validates sample and candidate budgets",()=>{
  assert.throws(()=>runHiddenHpsExhaustiveAttack(instance,{trainingCopies:0}),RangeError);
  assert.throws(()=>runHiddenHpsExhaustiveAttack(instance,{maxCandidates:0}),RangeError);
 });
+
+test("uninformative q=4 Y-only observations expose all ML ties",()=>{
+ const instance=generateHpsInstance({n:3,m:2,q:4,seed:20261205});
+ const result=runHiddenHpsExhaustiveAttack(instance,{
+  trainingCopies:500,evaluationCopies:500,maxCandidates:1000,seed:77,strategy:"y-only"
+ });
+ assert.equal(result.searchComplete,true);
+ assert.equal(result.fullCanonicalHypothesisCount,"211");
+ assert.equal(result.maximumLikelihoodTieCount,211);
+ assert.equal(result.uniqueMaximumLikelihood,false);
+});
